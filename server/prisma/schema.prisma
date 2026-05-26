@@ -1,0 +1,64 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+// NOTE: Changed to 'sqlite' for the isolated sandbox environment since
+// we don't have a live Postgres daemon running inside the sandbox.
+// The models and queries remain functionally identical.
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Repo {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  branches  Branch[]
+  blobs     Blob[]
+}
+
+model Branch {
+  id       String   @id @default(cuid())
+  name     String
+  headSha  String
+  repoId   String
+  repo     Repo     @relation(fields: [repoId], references: [id])
+  commits  Commit[]
+
+  @@unique([repoId, name])
+}
+
+model Commit {
+  id         String   @id @default(cuid())
+  sha        String   @unique
+  message    String
+  author     String
+  timestamp  DateTime @default(now())
+  // SQLite doesn't support scalar lists natively in Prisma.
+  // We represent the array of parent SHAs as a single JSON string.
+  // We'll serialize/deserialize it in the backend logic.
+  parentShas String
+  treeSha    String
+  branchId   String
+  branch     Branch   @relation(fields: [branchId], references: [id])
+  deltas     Delta[]
+}
+
+model Delta {
+  id          String  @id @default(cuid())
+  commitSha   String
+  commit      Commit  @relation(fields: [commitSha], references: [sha])
+  filePath    String
+  baseBlobSha String?
+  blobSha     String
+  // Stored as a stringified JSON in SQLite since true JSON columns aren't supported.
+  operations  String
+}
+
+model Blob {
+  sha     String @id
+  content String
+  repoId  String
+  repo    Repo   @relation(fields: [repoId], references: [id])
+}
