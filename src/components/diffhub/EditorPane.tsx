@@ -93,8 +93,7 @@ export function EditorPane({ value, onChange, onCommit }: Props) {
           onMount={handleMount}
           theme="diffhub-dark"
           options={{
-            fontFamily:
-              '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
+            fontFamily: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
             fontSize: 13.5,
             fontLigatures: true,
             minimap: { enabled: false },
