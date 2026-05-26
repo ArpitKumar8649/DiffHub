@@ -22,7 +22,7 @@ function buildRows(oldText: string, newText: string): Row[] {
   const oldLines = oldText.split("\n");
   const newLines = newText.split("\n");
   const diffs = myersDiff(oldLines, newLines);
-
+  
   const rows: Row[] = [];
   let oldNo = 1;
   let newNo = 1;
@@ -75,9 +75,9 @@ function buildRows(oldText: string, newText: string): Row[] {
 export function DiffViewer({ commit, commits, onBack }: Props) {
   const rows = useMemo(() => {
     // 1. We need to find the parent commit to compare against
-    const commitIndex = commits.findIndex((c) => c.sha === commit.sha);
+    const commitIndex = commits.findIndex(c => c.sha === commit.sha);
     const parentCommitSha = commits[commitIndex + 1]?.sha ?? null;
-
+    
     // 2. Reconstruct both texts
     const oldText = reconstructTextForCommit(commits, parentCommitSha);
     const newText = reconstructTextForCommit(commits, commit.sha);
