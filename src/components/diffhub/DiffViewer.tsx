@@ -1,10 +1,12 @@
 import { ArrowLeft, FileCode2 } from "lucide-react";
-import { diffLines } from "diff";
 import { useMemo } from "react";
 import type { Commit } from "@/lib/mock-commits";
+import { myersDiff } from "@/lib/myers";
+import { reconstructTextForCommit } from "@/routes/index";
 
 type Props = {
   commit: Commit;
+  commits: Commit[]; // Needed to reconstruct the state
   onBack: () => void;
 };
 
@@ -17,69 +19,72 @@ type Row = {
 };
 
 function buildRows(oldText: string, newText: string): Row[] {
-  const parts = diffLines(oldText, newText);
+  const oldLines = oldText.split("\n");
+  const newLines = newText.split("\n");
+  const diffs = myersDiff(oldLines, newLines);
+  
   const rows: Row[] = [];
   let oldNo = 1;
   let newNo = 1;
 
-  for (let i = 0; i < parts.length; i++) {
-    const p = parts[i];
-    const next = parts[i + 1];
-    const lines = p.value.replace(/\n$/, "").split("\n");
+  for (let i = 0; i < diffs.length; i++) {
+    const diff = diffs[i];
 
-    if (p.removed && next?.added) {
-      const nextLines = next.value.replace(/\n$/, "").split("\n");
-      const max = Math.max(lines.length, nextLines.length);
-      for (let j = 0; j < max; j++) {
+    if (diff.type === "keep") {
+      rows.push({
+        oldNo: oldNo++,
+        newNo: newNo++,
+        oldText: diff.text,
+        newText: diff.text,
+        type: "equal",
+      });
+    } else if (diff.type === "delete") {
+      // Check if the next operation is an insert (this is a "change")
+      const nextDiff = diffs[i + 1];
+      if (nextDiff && nextDiff.type === "insert") {
         rows.push({
-          oldNo: lines[j] !== undefined ? oldNo++ : null,
-          newNo: nextLines[j] !== undefined ? newNo++ : null,
-          oldText: lines[j] ?? null,
-          newText: nextLines[j] ?? null,
+          oldNo: oldNo++,
+          newNo: newNo++,
+          oldText: diff.text,
+          newText: nextDiff.text,
           type: "changed",
         });
-      }
-      i++; // consume next
-    } else if (p.removed) {
-      for (const line of lines) {
+        i++; // Skip the next insert since we handled it
+      } else {
         rows.push({
           oldNo: oldNo++,
           newNo: null,
-          oldText: line,
+          oldText: diff.text,
           newText: null,
           type: "removed",
         });
       }
-    } else if (p.added) {
-      for (const line of lines) {
-        rows.push({
-          oldNo: null,
-          newNo: newNo++,
-          oldText: null,
-          newText: line,
-          type: "added",
-        });
-      }
-    } else {
-      for (const line of lines) {
-        rows.push({
-          oldNo: oldNo++,
-          newNo: newNo++,
-          oldText: line,
-          newText: line,
-          type: "equal",
-        });
-      }
+    } else if (diff.type === "insert") {
+      rows.push({
+        oldNo: null,
+        newNo: newNo++,
+        oldText: null,
+        newText: diff.text,
+        type: "added",
+      });
     }
   }
   return rows;
 }
 
-export function DiffViewer({ commit, onBack }: Props) {
-  const rows = useMemo(
-    () => buildRows(commit.oldContent, commit.newContent),
-    [commit]
-  );
+export function DiffViewer({ commit, commits, onBack }: Props) {
+  const rows = useMemo(() => {
+    // 1. We need to find the parent commit to compare against
+    const commitIndex = commits.findIndex(c => c.sha === commit.sha);
+    const parentCommitSha = commits[commitIndex + 1]?.sha ?? null;
+    
+    // 2. Reconstruct both texts
+    const oldText = reconstructTextForCommit(commits, parentCommitSha);
+    const newText = reconstructTextForCommit(commits, commit.sha);
+
+    // 3. Build the rows using our custom myersDiff
+    return buildRows(oldText, newText);
+  }, [commit, commits]);
 
   const stats = useMemo(() => {
     let added = 0;
