@@ -11,13 +11,20 @@ type Props = {
 export function EditorPane({ value, onChange, onCommit }: Props) {
   const [message, setMessage] = useState("");
   const [justCommitted, setJustCommitted] = useState(false);
+  const [isCommitting, setIsCommitting] = useState(false);
 
-  const handleCommit = () => {
-    const msg = message.trim() || "update: working changes";
-    onCommit(msg);
-    setMessage("");
-    setJustCommitted(true);
-    setTimeout(() => setJustCommitted(false), 1400);
+  const handleCommit = async () => {
+    if (isCommitting) return;
+    setIsCommitting(true);
+    try {
+      const msg = message.trim() || "update: working changes";
+      await onCommit(msg);
+      setMessage("");
+      setJustCommitted(true);
+      setTimeout(() => setJustCommitted(false), 1400);
+    } finally {
+      setIsCommitting(false);
+    }
   };
 
   const handleMount: OnMount = (editor, monaco) => {
@@ -63,13 +70,19 @@ export function EditorPane({ value, onChange, onCommit }: Props) {
 
         <button
           onClick={handleCommit}
-          className="group relative inline-flex items-center gap-2 overflow-hidden rounded-md bg-gradient-primary px-4 py-2 text-[12.5px] font-semibold text-primary-foreground shadow-glow transition-transform hover:-translate-y-px active:translate-y-0"
+          disabled={isCommitting}
+          className="group relative inline-flex items-center gap-2 overflow-hidden rounded-md bg-gradient-primary px-4 py-2 text-[12.5px] font-semibold text-primary-foreground shadow-glow transition-transform hover:-translate-y-px active:translate-y-0 disabled:opacity-70"
         >
           <span className="absolute inset-0 -translate-x-full bg-white/15 transition-transform duration-500 group-hover:translate-x-full" />
           {justCommitted ? (
             <>
               <Check className="h-3.5 w-3.5" />
               Committed
+            </>
+          ) : isCommitting ? (
+            <>
+              <GitCommit className="h-3.5 w-3.5 animate-spin" />
+              Committing...
             </>
           ) : (
             <>
