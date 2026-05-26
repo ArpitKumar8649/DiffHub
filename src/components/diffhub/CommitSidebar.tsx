@@ -1,5 +1,5 @@
 import { GitBranch, GitCommit, RotateCcw } from "lucide-react";
-import type { Commit } from "@/lib/mock-commits";
+import type { Commit } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -57,10 +57,13 @@ export function CommitSidebar({ commits, activeSha, onSelect, onRestore }: Props
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <code className="font-mono text-[12px] font-medium text-foreground">
-                        {c.sha}
+                        {c.sha.substring(0, 7)}
                       </code>
                       <span className="font-mono text-[10px] text-muted-foreground">
-                        {c.timestamp}
+                        {new Date(c.timestamp).toLocaleTimeString([], {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
                       </span>
                     </div>
                     <p className="mt-0.5 truncate text-[12.5px] text-muted-foreground group-hover:text-foreground/90">

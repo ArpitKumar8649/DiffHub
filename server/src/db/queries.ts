@@ -1,24 +1,24 @@
-import { prisma } from './client';
+import { prisma } from "./client";
 
 export async function getOrCreateRepo(name: string) {
   return prisma.repo.upsert({
     where: { name },
     update: {},
-    create: { name }
+    create: { name },
   });
 }
 
 export async function getBranchByName(repoId: string, name: string) {
   return prisma.branch.findUnique({
-    where: { repoId_name: { repoId, name } }
+    where: { repoId_name: { repoId, name } },
   });
 }
 
 export async function getCommitHistory(branchId: string) {
   return prisma.commit.findMany({
     where: { branchId },
-    orderBy: { timestamp: 'desc' },
-    include: { deltas: true }
+    orderBy: { timestamp: "desc" },
+    include: { deltas: true },
   });
 }
 
@@ -28,14 +28,16 @@ export async function getCommitHistory(branchId: string) {
 export async function getFullCommitHistory(startSha: string) {
   // We use Prisma's recursive CTE (Common Table Expression) equivalent approach via raw query.
   // We have to extract the parentShas string (which is a JSON array string)
-  return prisma.$queryRaw<Array<{
-    sha: string
-    message: string
-    author: string
-    timestamp: Date
-    parentShas: string
-    depth: number
-  }>>`
+  return prisma.$queryRaw<
+    Array<{
+      sha: string;
+      message: string;
+      author: string;
+      timestamp: Date;
+      parentShas: string;
+      depth: number;
+    }>
+  >`
     WITH RECURSIVE commit_history AS (
       SELECT sha, message, author, timestamp, "parentShas", 0 AS depth
       FROM "Commit"
@@ -51,15 +53,12 @@ export async function getFullCommitHistory(startSha: string) {
   `;
 }
 
-export async function findMergeBase(
-  shaA: string,
-  shaB: string
-): Promise<string | null> {
+export async function findMergeBase(shaA: string, shaB: string): Promise<string | null> {
   const [historyA, historyB] = await Promise.all([
     getFullCommitHistory(shaA),
-    getFullCommitHistory(shaB)
+    getFullCommitHistory(shaB),
   ]);
-  const ancestorsOfA = new Set(historyA.map(c => c.sha));
+  const ancestorsOfA = new Set(historyA.map((c) => c.sha));
   for (const commit of historyB) {
     if (ancestorsOfA.has(commit.sha)) return commit.sha;
   }

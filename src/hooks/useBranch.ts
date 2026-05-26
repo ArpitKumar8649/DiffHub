@@ -1,18 +1,18 @@
-import { useQuery } from '@tanstack/react-query'
-import { api } from '@/lib/api'
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
 
 export function useBranches(repoId: string | undefined) {
   return useQuery({
-    queryKey: ['branches', repoId],
+    queryKey: ["branches", repoId],
     queryFn: () => api.getBranches(repoId!),
-    enabled: !!repoId
-  })
+    enabled: !!repoId,
+  });
 }
 
 export function useBranchHead(branchId: string | undefined) {
   return useQuery({
-    queryKey: ['branch-head', branchId],
+    queryKey: ["branch-head", branchId],
     queryFn: () => api.getBranchHead(branchId!),
-    enabled: !!branchId
-  })
+    enabled: !!branchId,
+  });
 }

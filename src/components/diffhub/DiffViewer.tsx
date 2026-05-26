@@ -1,12 +1,10 @@
 import { ArrowLeft, FileCode2 } from "lucide-react";
 import { useMemo } from "react";
-import type { Commit } from "@/lib/mock-commits";
+import type { CommitWithContent } from "@/lib/types";
 import { myersDiff } from "@/lib/myers";
 
 type Props = {
-  commit: Commit;
-  oldText: string;
-  newText: string;
+  commit: CommitWithContent;
   onBack: () => void;
 };
 
@@ -72,11 +70,14 @@ function buildRows(oldText: string, newText: string): Row[] {
   return rows;
 }
 
-export function DiffViewer({ commit, oldText, newText, onBack }: Props) {
+export function DiffViewer({ commit, onBack }: Props) {
+  const oldContent = commit.deltas[0]?.oldContent ?? "";
+  const newContent = commit.deltas[0]?.newContent ?? "";
+
   const rows = useMemo(() => {
     // 3. Build the rows using our custom myersDiff
-    return buildRows(oldText, newText);
-  }, [oldText, newText]);
+    return buildRows(oldContent, newContent);
+  }, [oldContent, newContent]);
 
   const stats = useMemo(() => {
     let added = 0;
@@ -111,7 +112,7 @@ export function DiffViewer({ commit, oldText, newText, onBack }: Props) {
 
         <div className="ml-2 flex items-center gap-2">
           <code className="rounded bg-card px-2 py-1 font-mono text-[11.5px] text-muted-foreground">
-            {commit.sha}
+            {commit.sha.substring(0, 7)}
           </code>
           <span className="text-[12px] text-muted-foreground">{commit.message}</span>
         </div>
