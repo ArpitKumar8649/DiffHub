@@ -10,7 +10,7 @@ export const Route = createFileRoute("/")({
   component: DiffHubApp,
 });
 
-export function reconstructTextForCommit(commits: Commit[], targetSha: string | null): string {
+function reconstructTextForCommit(commits: Commit[], targetSha: string | null): string {
   if (!targetSha) return ""; // For initial commit's parent, return empty string
 
   // Find the target commit index
@@ -37,7 +37,7 @@ export function reconstructTextForCommit(commits: Commit[], targetSha: string | 
 // Basic SHA-256 implementation using Web Crypto API
 async function generateSHA256(message: string): Promise<string> {
   const msgBuffer = new TextEncoder().encode(message);
-  const hashBuffer = await crypto.subtle.digest("SHA-256", msgBuffer);
+  const hashBuffer = await window.crypto.subtle.digest("SHA-256", msgBuffer);
   const hashArray = Array.from(new Uint8Array(hashBuffer));
   const hashHex = hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
   return hashHex.slice(0, 7); // Use short SHA
@@ -49,6 +49,15 @@ function DiffHubApp() {
   const [activeSha, setActiveSha] = useState<string | null>(null);
 
   const activeCommit = commits.find((c) => c.sha === activeSha) ?? null;
+
+  let oldText = "";
+  let newText = "";
+  if (activeCommit) {
+    const commitIndex = commits.findIndex((c) => c.sha === activeCommit.sha);
+    const parentCommitSha = commits[commitIndex + 1]?.sha ?? null;
+    oldText = reconstructTextForCommit(commits, parentCommitSha);
+    newText = reconstructTextForCommit(commits, activeCommit.sha);
+  }
 
   const handleCommit = async (message: string) => {
     // 1. Reconstruct the previous commit's text (which is HEAD of the commits array)
@@ -96,7 +105,8 @@ function DiffHubApp() {
         {activeCommit ? (
           <DiffViewer
             commit={activeCommit}
-            commits={commits} // Pass full commits array for reconstruction
+            oldText={oldText}
+            newText={newText}
             onBack={() => setActiveSha(null)}
           />
         ) : (

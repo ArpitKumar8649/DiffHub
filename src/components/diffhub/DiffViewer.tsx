@@ -2,11 +2,11 @@ import { ArrowLeft, FileCode2 } from "lucide-react";
 import { useMemo } from "react";
 import type { Commit } from "@/lib/mock-commits";
 import { myersDiff } from "@/lib/myers";
-import { reconstructTextForCommit } from "@/routes/index";
 
 type Props = {
   commit: Commit;
-  commits: Commit[]; // Needed to reconstruct the state
+  oldText: string;
+  newText: string;
   onBack: () => void;
 };
 
@@ -72,19 +72,11 @@ function buildRows(oldText: string, newText: string): Row[] {
   return rows;
 }
 
-export function DiffViewer({ commit, commits, onBack }: Props) {
+export function DiffViewer({ commit, oldText, newText, onBack }: Props) {
   const rows = useMemo(() => {
-    // 1. We need to find the parent commit to compare against
-    const commitIndex = commits.findIndex((c) => c.sha === commit.sha);
-    const parentCommitSha = commits[commitIndex + 1]?.sha ?? null;
-
-    // 2. Reconstruct both texts
-    const oldText = reconstructTextForCommit(commits, parentCommitSha);
-    const newText = reconstructTextForCommit(commits, commit.sha);
-
     // 3. Build the rows using our custom myersDiff
     return buildRows(oldText, newText);
-  }, [commit, commits]);
+  }, [oldText, newText]);
 
   const stats = useMemo(() => {
     let added = 0;
