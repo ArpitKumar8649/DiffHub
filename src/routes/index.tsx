@@ -53,7 +53,7 @@ function DiffHubApp() {
   const handleCommit = async (message: string) => {
     // 1. Reconstruct the previous commit's text (which is HEAD of the commits array)
     const previousText = reconstructTextForCommit(commits, commits[0]?.sha ?? null);
-    
+
     // 2. Generate deltas between previous text and current editor content
     const deltas = generateDelta(previousText, content);
 
@@ -63,10 +63,10 @@ function DiffHubApp() {
       hour: "2-digit",
       minute: "2-digit",
     });
-    
+
     const dataToHash = `${message}-${timestamp}-${JSON.stringify(deltas)}-${commits[0]?.sha ?? ""}`;
     const sha = await generateSHA256(dataToHash);
-    
+
     const newCommit: Commit = {
       sha,
       message,
@@ -74,7 +74,7 @@ function DiffHubApp() {
       author: "you",
       deltas,
     };
-    
+
     setCommits([newCommit, ...commits]);
   };
 
@@ -94,16 +94,10 @@ function DiffHubApp() {
       />
       <main className="flex min-w-0 flex-1 flex-col">
         {activeCommit ? (
-          <DiffViewer 
-            commit={activeCommit} 
+          <DiffViewer
+            commit={activeCommit}
             commits={commits} // Pass full commits array for reconstruction
-            onBack={() => setActiveSha(null)} 
-          />
-        ) : (
-          <EditorPane
-            value={content}
-            onChange={setContent}
-            onCommit={handleCommit}
+            onBack={() => setActiveSha(null)}
           />
         ) : (
           <EditorPane value={content} onChange={setContent} onCommit={handleCommit} />

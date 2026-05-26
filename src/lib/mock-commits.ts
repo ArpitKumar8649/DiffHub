@@ -77,5 +77,5 @@ export const MOCK_COMMITS: Commit[] = [
     timestamp: "09:00 AM",
     author: "you",
     content: v1,
-  }
+  },
 ];
