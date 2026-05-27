@@ -64,3 +64,81 @@ export async function findMergeBase(shaA: string, shaB: string): Promise<string 
   }
   return null;
 }
+
+// Fetch all commits across all branches for a repo
+// Returns the structure D3.js needs to render the DAG
+// Each commit includes which branches point to it (for lane coloring)
+export async function getDAGForRepo(repoId: string): Promise<{
+  commits: Array<{
+    sha: string;
+    message: string;
+    author: string;
+    timestamp: Date;
+    parentShas: string[];
+    branchId: string;
+    branchName: string;
+  }>;
+  branches: Array<{
+    id: string;
+    name: string;
+    headSha: string;
+  }>;
+}> {
+  const branches = await prisma.branch.findMany({
+    where: { repoId },
+    orderBy: { name: "asc" },
+  });
+
+  // Collect all unique commits reachable from any branch HEAD
+  // using BFS to avoid duplicates on shared ancestry
+  const visited = new Set<string>();
+  const allCommits: Array<{
+    sha: string;
+    message: string;
+    author: string;
+    timestamp: Date;
+    parentShas: string[];
+    branchId: string;
+    branchName: string;
+  }> = [];
+
+  for (const branch of branches) {
+    const history = await getFullCommitHistory(branch.headSha);
+    for (const commit of history) {
+      if (!visited.has(commit.sha)) {
+        visited.add(commit.sha);
+
+        // Parse parentShas from string to array due to SQLite limitations
+        let parsedParentShas: string[] = [];
+        try {
+          // Commit returns from $queryRaw where parentShas typed as string[],
+          // but at runtime with SQLite it's string.
+          parsedParentShas = JSON.parse(commit.parentShas as unknown as string);
+        } catch (e) {
+          // ignore parsing error, fallback to empty array
+        }
+
+        allCommits.push({
+          ...commit,
+          parentShas: parsedParentShas,
+          branchId: branch.id,
+          branchName: branch.name,
+        });
+      }
+    }
+  }
+
+  // Sort by timestamp descending for consistent rendering
+  allCommits.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+
+  return { commits: allCommits, branches };
+}
+
+// Fetch multiple commits by SHA in one query
+// Used by CommitGraph to resolve parent nodes
+export async function getCommitsByShas(shas: string[]) {
+  return prisma.commit.findMany({
+    where: { sha: { in: shas } },
+    include: { deltas: true },
+  });
+}
