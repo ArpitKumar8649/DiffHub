@@ -1,5 +1,5 @@
 import { GitBranch, GitCommit, RotateCcw } from "lucide-react";
-import type { Commit } from "@/lib/mock-commits";
+import type { Commit } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -17,9 +17,7 @@ export function CommitSidebar({ commits, activeSha, onSelect, onRestore }: Props
           <GitBranch className="h-4 w-4 text-primary-foreground" />
         </div>
         <div>
-          <h1 className="text-sm font-semibold tracking-tight text-sidebar-foreground">
-            DiffHub
-          </h1>
+          <h1 className="text-sm font-semibold tracking-tight text-sidebar-foreground">DiffHub</h1>
           <p className="text-[11px] text-muted-foreground">main · timeline</p>
         </div>
       </div>
@@ -42,9 +40,7 @@ export function CommitSidebar({ commits, activeSha, onSelect, onRestore }: Props
                   onClick={() => onSelect(c.sha)}
                   className={cn(
                     "group relative flex w-full items-start gap-3 rounded-md px-2 py-2.5 text-left transition-colors",
-                    isActive
-                      ? "bg-accent/60"
-                      : "hover:bg-accent/30"
+                    isActive ? "bg-accent/60" : "hover:bg-accent/30",
                   )}
                 >
                   <div
@@ -52,7 +48,7 @@ export function CommitSidebar({ commits, activeSha, onSelect, onRestore }: Props
                       "z-10 mt-0.5 flex h-5 w-5 items-center justify-center rounded-full border bg-sidebar transition-colors",
                       isActive
                         ? "border-primary text-primary shadow-glow"
-                        : "border-border text-muted-foreground group-hover:border-primary/50"
+                        : "border-border text-muted-foreground group-hover:border-primary/50",
                     )}
                   >
                     <GitCommit className="h-3 w-3" />
@@ -61,10 +57,13 @@ export function CommitSidebar({ commits, activeSha, onSelect, onRestore }: Props
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <code className="font-mono text-[12px] font-medium text-foreground">
-                        {c.sha}
+                        {c.sha.substring(0, 7)}
                       </code>
                       <span className="font-mono text-[10px] text-muted-foreground">
-                        {c.timestamp}
+                        {new Date(c.timestamp).toLocaleTimeString([], {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
                       </span>
                     </div>
                     <p className="mt-0.5 truncate text-[12.5px] text-muted-foreground group-hover:text-foreground/90">
@@ -72,9 +71,7 @@ export function CommitSidebar({ commits, activeSha, onSelect, onRestore }: Props
                     </p>
 
                     <div className="mt-2 flex items-center gap-2">
-                      <span className="text-[10px] text-muted-foreground">
-                        {c.author}
-                      </span>
+                      <span className="text-[10px] text-muted-foreground">{c.author}</span>
                       <button
                         onClick={(e) => {
                           e.stopPropagation();

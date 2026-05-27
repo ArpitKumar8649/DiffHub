@@ -1,88 +1,85 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { CommitSidebar } from "@/components/diffhub/CommitSidebar";
 import { EditorPane } from "@/components/diffhub/EditorPane";
 import { DiffViewer } from "@/components/diffhub/DiffViewer";
-import { HEAD_CONTENT, MOCK_COMMITS, type Commit } from "@/lib/mock-commits";
-import { generateDelta, applyDelta } from "@/lib/myers";
+import { useRepo, useCreateRepo } from "@/hooks/useRepo";
+import { useCommits, useCommit, useCreateCommit } from "@/hooks/useCommits";
+import { useBranches, useBranchHead } from "@/hooks/useBranch";
+import { api } from "@/lib/api";
 
 export const Route = createFileRoute("/")({
   component: DiffHubApp,
 });
 
-export function reconstructTextForCommit(commits: Commit[], targetSha: string | null): string {
-  if (!targetSha) return HEAD_CONTENT;
-  
-  // Find the target commit index
-  const targetIndex = commits.findIndex((c) => c.sha === targetSha);
-  if (targetIndex === -1) return HEAD_CONTENT;
-
-  // Find the initial commit (the one with .content)
-  const initialCommitIndex = commits.findIndex((c) => c.content !== undefined);
-  if (initialCommitIndex === -1) return ""; // Should not happen in a valid repo
-
-  let currentText = commits[initialCommitIndex].content!;
-
-  // Apply deltas chronologically from the commit AFTER the initial commit up to the target commit
-  for (let i = initialCommitIndex - 1; i >= targetIndex; i--) {
-    const commit = commits[i];
-    if (commit.deltas) {
-      currentText = applyDelta(currentText, commit.deltas);
-    }
-  }
-
-  return currentText;
-}
-
-// Basic SHA-256 implementation using Web Crypto API
-async function generateSHA256(message: string): Promise<string> {
-  const msgBuffer = new TextEncoder().encode(message);
-  const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-  return hashHex.slice(0, 7); // Use short SHA
-}
+const REPO_NAME = "diffhub-demo";
 
 function DiffHubApp() {
-  const [commits, setCommits] = useState<Commit[]>(MOCK_COMMITS);
-  const [content, setContent] = useState<string>(HEAD_CONTENT);
   const [activeSha, setActiveSha] = useState<string | null>(null);
+  const [content, setContent] = useState<string>("");
+  const [currentBranchId, setCurrentBranchId] = useState<string | null>(null);
+  const [initialized, setInitialized] = useState(false);
 
-  const activeCommit = commits.find((c) => c.sha === activeSha) ?? null;
+  const { data: repo } = useRepo(REPO_NAME);
+  const createRepo = useCreateRepo();
+
+  useEffect(() => {
+    if (!initialized) {
+      createRepo.mutate(REPO_NAME);
+      setInitialized(true);
+    }
+  }, [initialized, createRepo]);
+
+  const { data: branches } = useBranches(repo?.id);
+
+  useEffect(() => {
+    if (branches && branches.length > 0 && !currentBranchId) {
+      setCurrentBranchId(branches[0].id);
+    }
+  }, [branches, currentBranchId]);
+
+  const { data: commits = [], isLoading } = useCommits(currentBranchId ?? undefined);
+  const { data: activeCommitDetail } = useCommit(activeSha);
+  const { data: headData } = useBranchHead(currentBranchId ?? undefined);
+  const createCommit = useCreateCommit();
+
+  useEffect(() => {
+    if (headData?.content && !content) {
+      setContent(headData.content);
+    }
+  }, [headData, content]);
 
   const handleCommit = async (message: string) => {
-    // 1. Reconstruct the previous commit's text (which is HEAD of the commits array)
-    const previousText = reconstructTextForCommit(commits, commits[0]?.sha ?? null);
-    
-    // 2. Generate deltas between previous text and current editor content
-    const deltas = generateDelta(previousText, content);
-
-    // 3. Generate a real SHA-256 hash
-    const now = new Date();
-    const timestamp = now.toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-    
-    const dataToHash = `${message}-${timestamp}-${JSON.stringify(deltas)}-${commits[0]?.sha ?? ""}`;
-    const sha = await generateSHA256(dataToHash);
-    
-    const newCommit: Commit = {
-      sha,
+    if (!currentBranchId) return;
+    const parentSha = commits[0]?.sha ?? null;
+    await createCommit.mutateAsync({
+      content,
       message,
-      timestamp,
+      parentSha,
+      branchId: currentBranchId,
       author: "you",
-      deltas,
-    };
-    
-    setCommits([newCommit, ...commits]);
+      filePath: "main.ts",
+    });
   };
 
-  const handleRestore = (sha: string) => {
-    const reconstructedText = reconstructTextForCommit(commits, sha);
-    setContent(reconstructedText);
-    setActiveSha(null);
+  const handleRestore = async (sha: string) => {
+    try {
+      const commitDetail = await api.getCommit(sha);
+      const delta = commitDetail.deltas[0];
+      if (delta?.newContent) setContent(delta.newContent);
+      setActiveSha(null);
+    } catch (e) {
+      console.error("Failed to restore commit", e);
+    }
   };
+
+  if (isLoading && commits.length === 0) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-background">
+        <p className="font-mono text-sm text-muted-foreground">Connecting to repository...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background text-foreground">
@@ -93,18 +90,14 @@ function DiffHubApp() {
         onRestore={handleRestore}
       />
       <main className="flex min-w-0 flex-1 flex-col">
-        {activeCommit ? (
-          <DiffViewer 
-            commit={activeCommit} 
-            commits={commits} // Pass full commits array for reconstruction
-            onBack={() => setActiveSha(null)} 
+        {activeSha && activeCommitDetail ? (
+          <DiffViewer
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            commit={activeCommitDetail as any}
+            onBack={() => setActiveSha(null)}
           />
         ) : (
-          <EditorPane
-            value={content}
-            onChange={setContent}
-            onCommit={handleCommit}
-          />
+          <EditorPane value={content} onChange={setContent} onCommit={handleCommit} />
         )}
       </main>
     </div>

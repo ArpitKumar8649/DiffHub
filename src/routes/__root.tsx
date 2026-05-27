@@ -30,10 +30,17 @@ export const Route = createRootRoute({
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "DiffHub — Lightweight Version Control" },
-      { name: "description", content: "DiffHub: a sleek, minimal version control engine with an in-browser editor and split-screen diff viewer." },
+      {
+        name: "description",
+        content:
+          "DiffHub: a sleek, minimal version control engine with an in-browser editor and split-screen diff viewer.",
+      },
       { name: "author", content: "DiffHub" },
       { property: "og:title", content: "DiffHub — Lightweight Version Control" },
-      { property: "og:description", content: "Commit, browse, and diff your code in a clean IDE-style workspace." },
+      {
+        property: "og:description",
+        content: "Commit, browse, and diff your code in a clean IDE-style workspace.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },

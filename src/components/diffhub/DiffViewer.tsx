@@ -1,12 +1,10 @@
 import { ArrowLeft, FileCode2 } from "lucide-react";
 import { useMemo } from "react";
-import type { Commit } from "@/lib/mock-commits";
+import type { CommitWithContent } from "@/lib/types";
 import { myersDiff } from "@/lib/myers";
-import { reconstructTextForCommit } from "@/routes/index";
 
 type Props = {
-  commit: Commit;
-  commits: Commit[]; // Needed to reconstruct the state
+  commit: CommitWithContent;
   onBack: () => void;
 };
 
@@ -22,7 +20,7 @@ function buildRows(oldText: string, newText: string): Row[] {
   const oldLines = oldText.split("\n");
   const newLines = newText.split("\n");
   const diffs = myersDiff(oldLines, newLines);
-  
+
   const rows: Row[] = [];
   let oldNo = 1;
   let newNo = 1;
@@ -72,19 +70,14 @@ function buildRows(oldText: string, newText: string): Row[] {
   return rows;
 }
 
-export function DiffViewer({ commit, commits, onBack }: Props) {
-  const rows = useMemo(() => {
-    // 1. We need to find the parent commit to compare against
-    const commitIndex = commits.findIndex(c => c.sha === commit.sha);
-    const parentCommitSha = commits[commitIndex + 1]?.sha ?? null;
-    
-    // 2. Reconstruct both texts
-    const oldText = reconstructTextForCommit(commits, parentCommitSha);
-    const newText = reconstructTextForCommit(commits, commit.sha);
+export function DiffViewer({ commit, onBack }: Props) {
+  const oldContent = commit.deltas[0]?.oldContent ?? "";
+  const newContent = commit.deltas[0]?.newContent ?? "";
 
+  const rows = useMemo(() => {
     // 3. Build the rows using our custom myersDiff
-    return buildRows(oldText, newText);
-  }, [commit, commits]);
+    return buildRows(oldContent, newContent);
+  }, [oldContent, newContent]);
 
   const stats = useMemo(() => {
     let added = 0;
@@ -119,20 +112,14 @@ export function DiffViewer({ commit, commits, onBack }: Props) {
 
         <div className="ml-2 flex items-center gap-2">
           <code className="rounded bg-card px-2 py-1 font-mono text-[11.5px] text-muted-foreground">
-            {commit.sha}
+            {commit.sha.substring(0, 7)}
           </code>
-          <span className="text-[12px] text-muted-foreground">
-            {commit.message}
-          </span>
+          <span className="text-[12px] text-muted-foreground">{commit.message}</span>
         </div>
 
         <div className="ml-auto flex items-center gap-3 font-mono text-[11.5px]">
-          <span className="text-[color:var(--diff-added-fg)]">
-            +{stats.added}
-          </span>
-          <span className="text-[color:var(--diff-removed-fg)]">
-            −{stats.removed}
-          </span>
+          <span className="text-[color:var(--diff-added-fg)]">+{stats.added}</span>
+          <span className="text-[color:var(--diff-removed-fg)]">−{stats.removed}</span>
         </div>
       </div>
 
@@ -161,19 +148,13 @@ export function DiffViewer({ commit, commits, onBack }: Props) {
                 ? "bg-[color:var(--diff-added-bg)]"
                 : "";
             const leftMark =
-              r.type === "removed" || (r.type === "changed" && r.oldText !== null)
-                ? "−"
-                : " ";
+              r.type === "removed" || (r.type === "changed" && r.oldText !== null) ? "−" : " ";
             const rightMark =
-              r.type === "added" || (r.type === "changed" && r.newText !== null)
-                ? "+"
-                : " ";
+              r.type === "added" || (r.type === "changed" && r.newText !== null) ? "+" : " ";
 
             return (
               <div key={i} className="contents">
-                <div
-                  className={`flex border-r border-border ${leftBg}`}
-                >
+                <div className={`flex border-r border-border ${leftBg}`}>
                   <span className="w-10 select-none border-r border-border/60 px-2 text-right text-muted-foreground/70">
                     {r.oldNo ?? ""}
                   </span>
