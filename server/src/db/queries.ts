@@ -118,8 +118,13 @@ export async function getDAGForRepo(repoId: string): Promise<{
           // ignore parsing error, fallback to empty array
         }
 
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const commitData = commit as any;
         allCommits.push({
-          ...commit,
+          sha: commitData.sha,
+          message: commitData.message,
+          author: commitData.author,
+          timestamp: commitData.timestamp,
           parentShas: parsedParentShas,
           branchId: branch.id,
           branchName: branch.name,
