@@ -43,6 +43,7 @@ model Commit {
   branchId   String
   branch     Branch   @relation(fields: [branchId], references: [id])
   deltas     Delta[]
+  treeNodes  TreeNodeRecord[]
 }
 
 model Delta {
@@ -54,6 +55,7 @@ model Delta {
   blobSha     String
   // Stored as a stringified JSON in SQLite since true JSON columns aren't supported.
   operations  String
+  changeType  String  @default("modified") // "added" | "modified" | "deleted"
 }
 
 model Blob {
@@ -61,4 +63,16 @@ model Blob {
   content String
   repoId  String
   repo    Repo   @relation(fields: [repoId], references: [id])
+}
+
+// Persists the Merkle Tree structure for each commit
+// Allows reconstructing the full tree without re-hashing all blobs
+model TreeNodeRecord {
+  id         String  @id @default(cuid())
+  commitSha  String
+  commit     Commit  @relation(fields: [commitSha], references: [sha])
+  nodeType   String  // 'blob' | 'tree'
+  path       String
+  sha        String
+  parentPath String? // null for root node
 }
