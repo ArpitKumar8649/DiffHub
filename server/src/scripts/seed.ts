@@ -1,14 +1,29 @@
 import { prisma } from "../db/client";
 import { hashBlob, hashCommit } from "../lib/hash";
 import { generateDelta } from "../algorithms/myers";
+import { buildMerkleTree, flattenTree, diffTrees } from "../algorithms/merkle";
 
-const v1 = `function greet(name) {\n  console.log("Hello " + name);\n}\n\ngreet("world");`;
-const v2 = `function greet(name) {\n  // Add a friendly emoji\n  console.log(\`Hello, \${name}! 👋\`);\n}\n\ngreet("world");`;
-const v3 = `function greet(name = "friend") {\n  // Add a friendly emoji\n  console.log(\`Hello, \${name}! 👋\`);\n}\n\ngreet("world");\ngreet();`;
-const v4 = `interface GreetOptions {\n  excited?: boolean;\n}\n\nfunction greet(name: string = "friend", opts: GreetOptions = {}) {\n  const punct = opts.excited ? "!!" : "!";\n  console.log(\`Hello, \${name}\${punct} 👋\`);\n}\n\ngreet("world", { excited: true });\ngreet();`;
+const initialFiles = {
+  "src/main.ts": `function greet(name) {\n  console.log("Hello " + name);\n}\n\ngreet("world");`,
+  "src/utils.ts": `export function uppercase(s: string): string {\n  return s.toUpperCase();\n}`,
+  "README.md": `# DiffHub Demo\n\nA version control engine built from scratch.`,
+};
+
+const secondFiles = {
+  "src/main.ts": `function greet(name = "friend") {\n  console.log(\`Hello, \${name}! 👋\`);\n}\n\ngreet("world");\ngreet();`,
+  "src/utils.ts": `export function uppercase(s: string): string {\n  return s.toUpperCase();\n}\n\nexport function lowercase(s: string): string {\n  return s.toLowerCase();\n}`,
+  "README.md": `# DiffHub Demo\n\nA version control engine built from scratch.`,
+  "src/types.ts": `export interface GreetOptions {\n  excited?: boolean;\n}`,
+};
+
+const thirdFiles = {
+  ...secondFiles,
+  "src/main.ts": `import type { GreetOptions } from './types';\n\nfunction greet(name: string = "friend", opts: GreetOptions = {}) {\n  const punct = opts.excited ? "!!" : "!";\n  console.log(\`Hello, \${name}\${punct} 👋\`);\n}\n\ngreet("world", { excited: true });\ngreet();`,
+};
 
 async function seed() {
   console.log("Clearing existing data...");
+  await prisma.treeNodeRecord.deleteMany();
   await prisma.delta.deleteMany();
   await prisma.commit.deleteMany();
   await prisma.branch.deleteMany();
@@ -16,26 +31,14 @@ async function seed() {
   await prisma.repo.deleteMany();
 
   const repo = await prisma.repo.create({ data: { name: "diffhub-demo" } });
-  console.log(`Created repo: ${repo.id}`);
-
-  for (const content of [v1, v2, v3, v4]) {
-    const sha = hashBlob(content);
-    await prisma.blob.upsert({
-      where: { sha },
-      update: {},
-      create: { sha, content, repoId: repo.id },
-    });
-  }
-
   const branch = await prisma.branch.create({
     data: { repoId: repo.id, name: "main", headSha: "pending" },
   });
 
   const history = [
-    { old: null, new: v1, message: "chore: initial greet function" },
-    { old: v1, new: v2, message: "feat: add emoji greeting" },
-    { old: v2, new: v3, message: "feat: default name parameter" },
-    { old: v3, new: v4, message: "refactor: convert to TypeScript" },
+    { files: initialFiles, message: "chore: initial project structure", prev: null },
+    { files: secondFiles, message: "feat: add utils and types", prev: initialFiles },
+    { files: thirdFiles, message: "refactor: convert main to TypeScript", prev: secondFiles },
   ];
 
   let parentSha: string | null = null;
@@ -43,14 +46,50 @@ async function seed() {
 
   for (const entry of history) {
     const ts = new Date().toISOString();
-    const blobSha = hashBlob(entry.new);
-    const commitSha = hashCommit(blobSha, parentSha, entry.message, "you", ts);
-    const operations = entry.old ? generateDelta(entry.old, entry.new) : [];
+    const newTree = buildMerkleTree(entry.files);
+    const oldTree = entry.prev ? buildMerkleTree(entry.prev) : null;
+    const treeSha = newTree.sha;
 
-    // Alignment: Serialize operations array to JSON string for SQLite
-    const serializedOperations = JSON.stringify(operations);
-    // Alignment: Serialize parentShas array to JSON string for SQLite
-    const serializedParentShas = JSON.stringify(parentSha ? [parentSha] : []);
+    // Store blobs
+    for (const blob of flattenTree(newTree)) {
+      await prisma.blob.upsert({
+        where: { sha: blob.sha },
+        update: {},
+        create: { sha: blob.sha, content: blob.content, repoId: repo.id },
+      });
+    }
+
+    const { added, modified } = diffTrees(oldTree, newTree);
+    const changedPaths = [...added, ...modified];
+
+    const deltaCreates = changedPaths.map((path) => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const newContent = (entry.files as any)[path];
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const oldContent = entry.prev ? ((entry.prev as any)[path] ?? "") : "";
+      const operations = oldContent ? generateDelta(oldContent, newContent) : [];
+      return {
+        filePath: path,
+        baseBlobSha: oldContent ? hashBlob(oldContent) : null,
+        blobSha: hashBlob(newContent),
+        operations: JSON.stringify(operations), // Stringify for SQLite
+        changeType: added.includes(path) ? "added" : "modified",
+      };
+    });
+
+    const treeNodeCreates = flattenTree(newTree).map((blob) => ({
+      nodeType: "blob",
+      path: blob.path,
+      sha: blob.sha,
+      parentPath: blob.path.includes("/")
+        ? blob.path.substring(0, blob.path.lastIndexOf("/"))
+        : "/",
+    }));
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    treeNodeCreates.push({ nodeType: "tree", path: "/", sha: treeSha, parentPath: null as any });
+
+    const commitSha = hashCommit(treeSha, parentSha, entry.message, "you", ts);
+    const serializedParentShas = JSON.stringify(parentSha ? [parentSha] : []); // Stringify for SQLite
 
     await prisma.commit.create({
       data: {
@@ -59,31 +98,20 @@ async function seed() {
         author: "you",
         timestamp: ts,
         parentShas: serializedParentShas,
-        treeSha: blobSha,
+        treeSha,
         branchId: branch.id,
-        deltas: {
-          create: {
-            filePath: "main.ts",
-            baseBlobSha: entry.old ? hashBlob(entry.old) : null,
-            blobSha,
-            operations: serializedOperations,
-          },
-        },
+        deltas: { create: deltaCreates },
+        treeNodes: { create: treeNodeCreates },
       },
     });
 
-    console.log(`Created commit: ${commitSha} — ${entry.message}`);
+    console.log(`Created: ${commitSha.slice(0, 7)} — ${entry.message}`);
     parentSha = commitSha;
     lastSha = commitSha;
   }
 
-  await prisma.branch.update({
-    where: { id: branch.id },
-    data: { headSha: lastSha },
-  });
-
-  console.log(`\nSeed complete. Branch HEAD: ${lastSha}`);
-  console.log(`\nRun this to verify:\ncurl http://localhost:3001/api/repos/diffhub-demo`);
+  await prisma.branch.update({ where: { id: branch.id }, data: { headSha: lastSha } });
+  console.log(`\nSeed complete. HEAD: ${lastSha}`);
 }
 
 seed()
