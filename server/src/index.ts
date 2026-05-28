@@ -5,6 +5,7 @@ import { commitsRouter } from "./routes/commits";
 import { branchesRouter } from "./routes/branches";
 import { reposRouter } from "./routes/repos";
 import { mergeRouter } from "./routes/merge";
+import { gcRouter } from "./routes/gc";
 
 dotenv.config();
 
@@ -18,6 +19,7 @@ app.use("/api/commits", commitsRouter);
 app.use("/api/branches", branchesRouter);
 app.use("/api/repos", reposRouter);
 app.use("/api/merge", mergeRouter);
+app.use("/api/gc", gcRouter);
 
 app.get("/api/health", (_, res) => {
   res.json({ status: "ok", timestamp: new Date().toISOString() });
