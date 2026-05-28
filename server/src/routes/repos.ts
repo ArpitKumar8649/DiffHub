@@ -32,7 +32,7 @@ reposRouter.get("/:name/dag", async (req, res) => {
     const dag = await getDAGForRepo(repo.id);
     res.json(dag);
   } catch (error) {
-    console.error('DAG route error:', error);
+    console.error("DAG route error:", error);
     res.status(500).json({ error: "Internal server error" });
   }
 });

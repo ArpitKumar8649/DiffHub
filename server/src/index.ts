@@ -4,6 +4,7 @@ import dotenv from "dotenv";
 import { commitsRouter } from "./routes/commits";
 import { branchesRouter } from "./routes/branches";
 import { reposRouter } from "./routes/repos";
+import { mergeRouter } from "./routes/merge";
 
 dotenv.config();
 
@@ -16,6 +17,7 @@ app.use(express.json({ limit: "10mb" }));
 app.use("/api/commits", commitsRouter);
 app.use("/api/branches", branchesRouter);
 app.use("/api/repos", reposRouter);
+app.use("/api/merge", mergeRouter);
 
 app.get("/api/health", (_, res) => {
   res.json({ status: "ok", timestamp: new Date().toISOString() });

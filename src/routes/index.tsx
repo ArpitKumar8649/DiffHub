@@ -1,10 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
-import { GitGraph } from "lucide-react";
+import { GitGraph, GitMerge } from "lucide-react";
 import { CommitSidebar } from "@/components/diffhub/CommitSidebar";
+import { MergePanel } from "@/components/diffhub/MergePanel";
 import { EditorPane } from "@/components/diffhub/EditorPane";
 import { DiffViewer } from "@/components/diffhub/DiffViewer";
 import { FileTree, type FileEntry } from "@/components/diffhub/FileTree";
+import { api } from "@/lib/api";
 import { useRepo, useCreateRepo } from "@/hooks/useRepo";
 import { useCommits, useCommit, useCreateCommit } from "@/hooks/useCommits";
 import { useBranches, useBranchHead, useCreateBranch, useDeleteBranch } from "@/hooks/useBranch";
@@ -23,6 +25,7 @@ function DiffHubApp() {
   const [activeFile, setActiveFile] = useState<string>(DEFAULT_FILE);
   const [currentBranchId, setCurrentBranchId] = useState<string | null>(null);
   const [initialized, setInitialized] = useState(false);
+  const [mergeMode, setMergeMode] = useState(false);
 
   // Repo initialization
   const { data: repo } = useRepo(REPO_NAME);
@@ -45,6 +48,8 @@ function DiffHubApp() {
       setCurrentBranchId(branches[0].id);
     }
   }, [branches, currentBranchId]);
+
+  const sourceBranchForMerge = branches.find((b) => b.id !== currentBranchId) ?? null;
 
   // Data fetching
   const { data: commits = [], isLoading } = useCommits(currentBranchId ?? undefined);
@@ -178,8 +183,8 @@ function DiffHubApp() {
       />
 
       <main className="flex min-w-0 flex-1 flex-col">
-        {/* Graph link in top bar */}
-        <div className="flex items-center justify-end border-b border-border bg-sidebar px-4 py-1.5">
+        {/* Top bar */}
+        <div className="flex items-center justify-end gap-2 border-b border-border bg-sidebar px-4 py-1.5">
           <Link
             to="/graph"
             className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
@@ -187,10 +192,29 @@ function DiffHubApp() {
             <GitGraph className="h-3.5 w-3.5" />
             View Graph
           </Link>
+          <button
+            onClick={() => setMergeMode(true)}
+            disabled={branches.length < 2}
+            className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <GitMerge className="h-3.5 w-3.5" />
+            Merge
+          </button>
         </div>
 
+        {/* Content */}
         <div className="flex min-h-0 flex-1">
-          {activeSha && activeCommitDetail ? (
+          {mergeMode && sourceBranchForMerge && currentBranchId ? (
+            <MergePanel
+              sourceBranch={sourceBranchForMerge}
+              targetBranch={branches.find((b) => b.id === currentBranchId)!}
+              onComplete={() => {
+                setMergeMode(false);
+                setFiles({});
+              }}
+              onCancel={() => setMergeMode(false)}
+            />
+          ) : activeSha && activeCommitDetail ? (
             <>
               <div className="w-48 shrink-0 border-r border-border bg-sidebar overflow-y-auto">
                 <FileTree

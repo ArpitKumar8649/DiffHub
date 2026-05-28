@@ -70,4 +70,28 @@ export const api = {
     }),
 
   getDAG: (repoName: string) => request<DAGData>(`/repos/${repoName}/dag`),
+
+  getMergePreview: (sourceBranchId: string, targetBranchId: string) =>
+    request<import("./types").MergePreview>("/merge/preview", {
+      method: "POST",
+      body: JSON.stringify({ sourceBranchId, targetBranchId }),
+    }),
+
+  createMergeCommit: (payload: {
+    sourceBranchId: string;
+    targetBranchId: string;
+    mergeBaseSha: string | null;
+    resolvedFiles: import("./types").ResolvedFiles;
+    message?: string;
+  }) =>
+    request<{ commit: Commit; mergedInto: string; message: string }>("/merge/commit", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  fastForwardMerge: (targetBranchId: string, toSha: string) =>
+    request<Branch>("/merge/fast-forward", {
+      method: "POST",
+      body: JSON.stringify({ targetBranchId, toSha }),
+    }),
 };
