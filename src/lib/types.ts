@@ -65,3 +65,40 @@ export interface CreateBranchPayload {
   fromSha: string;
   repoId: string;
 }
+
+export interface MergeConflict {
+  baseStart: number;
+  baseEnd: number;
+  oursLines: string[];
+  theirsLines: string[];
+  baseLines: string[];
+}
+
+export interface FileMergeResult {
+  status: "clean" | "conflict" | "added" | "deleted";
+  content?: string;
+  conflicts?: MergeConflict[];
+}
+
+export interface MergePreview {
+  status: "clean" | "conflict" | "fast_forward" | "up_to_date";
+  mergeBaseSha?: string;
+  sourceBranchName?: string;
+  targetBranchName?: string;
+  sourceSha?: string;
+  targetSha?: string;
+  files?: Record<string, FileMergeResult>;
+  message?: string;
+}
+
+export interface ResolvedFiles {
+  [filePath: string]: string;
+}
+
+// Tracks per-conflict resolution state in the UI
+export interface ConflictResolution {
+  filePath: string;
+  baseStart: number;
+  choice: "ours" | "theirs" | "custom";
+  customLines?: string[];
+}
