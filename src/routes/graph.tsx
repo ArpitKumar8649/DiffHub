@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { CommitGraph } from "@/components/diffhub/CommitGraph";
+import { GCPanel } from "@/components/diffhub/GCPanel";
 import { useDAG } from "@/hooks/useBranch";
 import { useState } from "react";
 
@@ -48,16 +49,23 @@ function GraphPage() {
         )}
       </div>
 
-      {/* Graph */}
-      <div className="flex-1 overflow-hidden">
-        {dag && (
-          <CommitGraph
-            commits={dag.commits}
-            branches={dag.branches}
-            activeSha={activeSha}
-            onSelectCommit={setActiveSha}
-          />
-        )}
+      {/* Main content with GC sidebar */}
+      <div className="flex flex-1 overflow-hidden">
+        <div className="flex-1 overflow-hidden">
+          {dag && (
+            <CommitGraph
+              commits={dag.commits}
+              branches={dag.branches}
+              activeSha={activeSha}
+              onSelectCommit={setActiveSha}
+            />
+          )}
+        </div>
+
+        {/* GC sidebar */}
+        <div className="w-72 shrink-0 overflow-y-auto border-l border-border bg-sidebar p-4">
+          <GCPanel />
+        </div>
       </div>
     </div>
   );
