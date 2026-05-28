@@ -48,7 +48,7 @@ async function testGC(): Promise<void> {
       author: "test",
       timestamp: ts,
       // Prisma schema defines parentShas as a String (JSON stringified) for SQLite compatibility
-      parentShas: JSON.stringify([]),
+      parentShas: [],
       treeSha: orphanBlobSha,
       // Key: this commit's branchId points to a real branch
       // but no branch's headSha points to this commit
@@ -59,7 +59,7 @@ async function testGC(): Promise<void> {
           baseBlobSha: null,
           blobSha: orphanBlobSha,
           // Prisma schema defines operations as a String (JSON stringified) for SQLite compatibility
-          operations: JSON.stringify([]),
+          operations: [],
         },
       },
     },

@@ -22,19 +22,15 @@ export async function getCommitHistory(branchId: string) {
   });
 }
 
-// NOTE: This implementation relies on SQLite's JSON capabilities since we aligned the schema to use String
-// instead of String[] for parentShas to support the sandbox environment.
-// For PostgreSQL, this would use the `c.sha = ANY(ch."parentShas")` syntax as originally designed.
 export async function getFullCommitHistory(startSha: string) {
-  // We use Prisma's recursive CTE (Common Table Expression) equivalent approach via raw query.
-  // We have to extract the parentShas string (which is a JSON array string)
+  // Use PostgreSQL ANY() syntax since parentShas is now a proper string array
   return prisma.$queryRaw<
     Array<{
       sha: string;
       message: string;
       author: string;
       timestamp: Date;
-      parentShas: string;
+      parentShas: string[];
       depth: number;
     }>
   >`
@@ -47,7 +43,7 @@ export async function getFullCommitHistory(startSha: string) {
 
       SELECT c.sha, c.message, c.author, c.timestamp, c."parentShas", ch.depth + 1
       FROM "Commit" c
-      INNER JOIN commit_history ch ON json_extract(c."parentShas", '$') LIKE '%' || ch.sha || '%'
+      INNER JOIN commit_history ch ON c.sha = ANY(ch."parentShas")
     )
     SELECT * FROM commit_history ORDER BY depth ASC
   `;
@@ -108,16 +104,6 @@ export async function getDAGForRepo(repoId: string): Promise<{
       if (!visited.has(commit.sha)) {
         visited.add(commit.sha);
 
-        // Parse parentShas from string to array due to SQLite limitations
-        let parsedParentShas: string[] = [];
-        try {
-          // Commit returns from $queryRaw where parentShas typed as string[],
-          // but at runtime with SQLite it's string.
-          parsedParentShas = JSON.parse(commit.parentShas as unknown as string);
-        } catch (e) {
-          // ignore parsing error, fallback to empty array
-        }
-
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const commitData = commit as any;
         allCommits.push({
@@ -125,7 +111,7 @@ export async function getDAGForRepo(repoId: string): Promise<{
           message: commitData.message,
           author: commitData.author,
           timestamp: commitData.timestamp,
-          parentShas: parsedParentShas,
+          parentShas: commitData.parentShas,
           branchId: branch.id,
           branchName: branch.name,
         });

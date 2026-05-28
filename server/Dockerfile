@@ -41,12 +41,12 @@ COPY package*.json ./
 RUN npm ci --only=production && npm cache clean --force
 
 # Copy Prisma schema and generated client from builder stage
-COPY --from=builder /app/prisma ./prisma/
-COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma/
-COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma/
+COPY --chown=diffhub:nodejs --from=builder /app/prisma ./prisma/
+COPY --chown=diffhub:nodejs --from=builder /app/node_modules/.prisma ./node_modules/.prisma/
+COPY --chown=diffhub:nodejs --from=builder /app/node_modules/@prisma ./node_modules/@prisma/
 
 # Copy compiled TypeScript output
-COPY --from=builder /app/dist ./dist/
+COPY --chown=diffhub:nodejs --from=builder /app/dist ./dist/
 
 # Switch to non-root user
 USER diffhub
