@@ -24,6 +24,7 @@ export function useCreateCommit() {
     onSuccess: (commit) => {
       qc.invalidateQueries({ queryKey: ["commits", commit.branchId] });
       qc.invalidateQueries({ queryKey: ["branch-head", commit.branchId] });
+      qc.invalidateQueries({ queryKey: ["dag"] }); // Keep DAG in sync
     },
   });
 }

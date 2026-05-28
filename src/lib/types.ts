@@ -44,3 +44,24 @@ export interface DeltaOperation {
 export interface CommitWithContent extends Commit {
   deltas: Array<Delta & { oldContent: string; newContent: string }>;
 }
+
+export interface DAGCommit {
+  sha: string;
+  message: string;
+  author: string;
+  timestamp: string;
+  parentShas: string[];
+  branchId: string;
+  branchName: string;
+}
+
+export interface DAGData {
+  commits: DAGCommit[];
+  branches: Branch[];
+}
+
+export interface CreateBranchPayload {
+  name: string;
+  fromSha: string;
+  repoId: string;
+}

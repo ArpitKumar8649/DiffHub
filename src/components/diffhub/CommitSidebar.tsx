@@ -1,15 +1,36 @@
 import { GitBranch, GitCommit, RotateCcw } from "lucide-react";
-import type { Commit } from "@/lib/types";
+import type { Commit, Branch } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { BranchSwitcher } from "./BranchSwitcher";
 
 type Props = {
   commits: Commit[];
   activeSha: string | null;
   onSelect: (sha: string) => void;
   onRestore: (sha: string) => void;
+  // New branch props
+  branches: Branch[];
+  activeBranchId: string | null;
+  onSwitchBranch: (branch: Branch) => void;
+  onCreateBranch: (name: string) => void;
+  onDeleteBranch: (branchId: string) => void;
+  currentHeadSha: string | null;
 };
 
-export function CommitSidebar({ commits, activeSha, onSelect, onRestore }: Props) {
+export function CommitSidebar({
+  commits,
+  activeSha,
+  onSelect,
+  onRestore,
+  branches,
+  activeBranchId,
+  onSwitchBranch,
+  onCreateBranch,
+  onDeleteBranch,
+  currentHeadSha,
+}: Props) {
+  const activeBranch = branches.find((b) => b.id === activeBranchId);
+
   return (
     <aside className="flex h-full w-80 flex-col border-r border-sidebar-border bg-sidebar">
       <div className="flex items-center gap-2 border-b border-sidebar-border px-5 py-4">
@@ -18,7 +39,9 @@ export function CommitSidebar({ commits, activeSha, onSelect, onRestore }: Props
         </div>
         <div>
           <h1 className="text-sm font-semibold tracking-tight text-sidebar-foreground">DiffHub</h1>
-          <p className="text-[11px] text-muted-foreground">main · timeline</p>
+          <p className="text-[11px] text-muted-foreground">
+            {activeBranch?.name ?? "main"} · timeline
+          </p>
         </div>
       </div>
 
@@ -91,8 +114,16 @@ export function CommitSidebar({ commits, activeSha, onSelect, onRestore }: Props
         </ul>
       </div>
 
-      <div className="border-t border-sidebar-border px-5 py-3 text-[11px] text-muted-foreground">
-        <span className="font-mono">HEAD</span> → main
+      {/* Branch switcher — replaces hardcoded footer */}
+      <div className="border-t border-sidebar-border">
+        <BranchSwitcher
+          branches={branches}
+          activeBranchId={activeBranchId}
+          onSwitch={onSwitchBranch}
+          onCreate={onCreateBranch}
+          onDelete={onDeleteBranch}
+          currentHeadSha={currentHeadSha}
+        />
       </div>
     </aside>
   );

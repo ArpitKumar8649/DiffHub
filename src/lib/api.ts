@@ -1,4 +1,11 @@
-import type { Repo, Branch, Commit, CommitWithContent } from "./types";
+import type {
+  Repo,
+  Branch,
+  Commit,
+  CommitWithContent,
+  CreateBranchPayload,
+  DAGData,
+} from "./types";
 
 const BASE = import.meta.env.VITE_API_URL || "http://localhost:3001/api";
 
@@ -44,4 +51,23 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+
+  createBranch: (payload: CreateBranchPayload) =>
+    request<Branch>("/branches", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  deleteBranch: (branchId: string) =>
+    request<{ deleted: boolean }>(`/branches/${branchId}`, {
+      method: "DELETE",
+    }),
+
+  switchBranchHead: (branchId: string, sha: string) =>
+    request<Branch>(`/branches/${branchId}/switch`, {
+      method: "POST",
+      body: JSON.stringify({ sha }),
+    }),
+
+  getDAG: (repoName: string) => request<DAGData>(`/repos/${repoName}/dag`),
 };
