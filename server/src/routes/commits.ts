@@ -97,7 +97,7 @@ commitsRouter.post("/", async (req, res) => {
           filePath: path,
           baseBlobSha,
           blobSha: newBlobSha ?? "",
-          operations: JSON.stringify(operations), // Stringify for SQLite
+          operations: operations,
           changeType,
         };
       }),
@@ -119,7 +119,7 @@ commitsRouter.post("/", async (req, res) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     allTreeNodes.push({ nodeType: "tree", path: "/", sha: treeSha, parentPath: null as any });
 
-    const serializedParentShas = JSON.stringify(parentSha ? [parentSha] : []); // Stringify for SQLite
+    const serializedParentShas = parentSha ? [parentSha] : [];
 
     const commit = await prisma.commit.create({
       data: {
@@ -144,10 +144,10 @@ commitsRouter.post("/", async (req, res) => {
     // Deserialize for the response payload
     const parsedCommit = {
       ...commit,
-      parentShas: JSON.parse(commit.parentShas),
+      parentShas: commit.parentShas,
       deltas: commit.deltas.map((d) => ({
         ...d,
-        operations: JSON.parse(d.operations as string),
+        operations: d.operations,
       })),
     };
 
@@ -174,10 +174,10 @@ commitsRouter.get("/", async (req, res) => {
     // Deserialize JSON strings to arrays for frontend
     const parsedCommits = commits.map((c) => ({
       ...c,
-      parentShas: JSON.parse(c.parentShas),
+      parentShas: c.parentShas,
       deltas: c.deltas.map((d) => ({
         ...d,
-        operations: JSON.parse(d.operations as string),
+        operations: d.operations,
       })),
     }));
 
@@ -206,7 +206,7 @@ commitsRouter.get("/:sha", async (req, res) => {
         ]);
         return {
           ...delta,
-          operations: JSON.parse(delta.operations as string), // Deserialize for frontend
+          operations: delta.operations,
           oldContent: oldBlob?.content ?? "",
           newContent: newBlob?.content ?? "",
         };
@@ -215,7 +215,7 @@ commitsRouter.get("/:sha", async (req, res) => {
 
     res.json({
       ...commit,
-      parentShas: JSON.parse(commit.parentShas),
+      parentShas: commit.parentShas,
       deltas: deltasWithContent,
     });
   } catch (error) {
@@ -244,7 +244,7 @@ commitsRouter.get("/:sha/history", async (req, res) => {
     // Deserialize parentShas for the history payload
     const parsedHistory = history.map((h) => ({
       ...h,
-      parentShas: JSON.parse(h.parentShas),
+      parentShas: h.parentShas,
     }));
     res.json(parsedHistory);
   } catch (error) {

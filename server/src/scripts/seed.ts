@@ -72,7 +72,7 @@ async function seed() {
         filePath: path,
         baseBlobSha: oldContent ? hashBlob(oldContent) : null,
         blobSha: hashBlob(newContent),
-        operations: JSON.stringify(operations), // Stringify for SQLite
+        operations: operations,
         changeType: added.includes(path) ? "added" : "modified",
       };
     });
@@ -89,7 +89,7 @@ async function seed() {
     treeNodeCreates.push({ nodeType: "tree", path: "/", sha: treeSha, parentPath: null as any });
 
     const commitSha = hashCommit(treeSha, parentSha, entry.message, "you", ts);
-    const serializedParentShas = JSON.stringify(parentSha ? [parentSha] : []); // Stringify for SQLite
+    const serializedParentShas = parentSha ? [parentSha] : [];
 
     await prisma.commit.create({
       data: {

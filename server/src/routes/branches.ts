@@ -52,14 +52,14 @@ branchesRouter.get("/:id/head", async (req, res) => {
     // parse the stringified JSON operations back into an array before sending
     if (delta && delta.operations && typeof delta.operations === "string") {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (delta as any).operations = JSON.parse(delta.operations);
+      (delta as any).operations = delta.operations;
     }
 
     // Parse parentShas stringified array back to real array
     if (headCommit.parentShas && typeof headCommit.parentShas === "string") {
       try {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (headCommit as any).parentShas = JSON.parse(headCommit.parentShas);
+        (headCommit as any).parentShas = headCommit.parentShas;
       } catch (e) {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (headCommit as any).parentShas = [];

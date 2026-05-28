@@ -217,7 +217,7 @@ mergeRouter.post("/commit", async (req, res) => {
           filePath,
           baseBlobSha,
           blobSha,
-          operations: JSON.stringify(operations), // Must stringify for SQLite
+          operations: operations,
           changeType: baseContent ? "modified" : "added",
         };
       }),
@@ -257,7 +257,7 @@ mergeRouter.post("/commit", async (req, res) => {
         message: mergeMessage,
         author: "you",
         timestamp: ts,
-        parentShas: JSON.stringify([targetBranch.headSha, sourceBranch.headSha]), // Must stringify for SQLite
+        parentShas: [targetBranch.headSha, sourceBranch.headSha],
         treeSha,
         branchId: targetBranch.id,
         deltas: { create: deltaCreates },
