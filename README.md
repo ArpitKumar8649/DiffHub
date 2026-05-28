@@ -210,3 +210,66 @@ npm run dev   # http://localhost:5173
 # 5. Run benchmarks
 cd server && npm run benchmark
 ```
+
+---
+
+## Deployment
+
+DiffHub is deployed on Google Cloud Platform:
+
+- **Frontend** → [Firebase Hosting](https://YOUR-PROJECT.web.app) — globally distributed CDN
+- **Backend** → [Cloud Run](https://cloud.google.com/run) — containerized Node.js, auto-scales to zero
+- **Database** → [Aiven PostgreSQL](https://aiven.io) — managed PostgreSQL with SSL
+
+### Infrastructure Diagram
+
+```
+Browser
+  │
+  ├─ Static assets ──→ Firebase Hosting (CDN, global edge nodes)
+  │                    └─ React SPA with client-side routing
+  │
+  └─ API calls ──────→ Cloud Run (us-central1)
+                        └─ Docker container (Node.js 22 Alpine)
+                             └─ Prisma ORM
+                                  └─ Aiven PostgreSQL
+                                       (managed, SSL, automated backups)
+```
+
+### Deploy Your Own Instance
+
+Deployment is fully automated via GitHub Actions (`.github/workflows/deploy.yml`).
+
+**Prerequisites:**
+- Google Cloud account with Cloud Run and Artifact Registry enabled
+- Firebase project configured for hosting
+- Aiven PostgreSQL database instance
+- Workload Identity Federation configured in GCP for GitHub Actions
+
+**GitHub Secrets Required:**
+- `GCP_PROJECT_ID`: Your Google Cloud Project ID
+- `WIF_PROVIDER`: Workload Identity Provider string
+- `WIF_SERVICE_ACCOUNT`: Service account email
+- `FIREBASE_PROJECT_ID`: Your Firebase Project ID
+- `FIREBASE_SERVICE_ACCOUNT`: Firebase deployment service account JSON
+- `VITE_API_URL`: The Cloud Run service URL for the frontend to consume
+
+**Cloud Run Secrets Required:**
+- `diffhub-database-url`: Aiven PostgreSQL connection string
+- `diffhub-cors-origin`: Firebase Hosting URL
+
+Once secrets are configured, any push to the `main` branch will:
+1. Compile and containerize the backend.
+2. Run database migrations via Prisma.
+3. Deploy the backend to Cloud Run.
+4. Build the frontend, injecting the Cloud Run API URL.
+5. Deploy the static assets to Firebase Hosting.
+
+### Environment Variables
+
+| Variable | Where | Description |
+|----------|-------|-------------|
+| `DATABASE_URL` | Cloud Run (Secret Manager) | Aiven PostgreSQL connection string |
+| `CORS_ORIGIN` | Cloud Run (Secret Manager) | Firebase Hosting URL |
+| `NODE_ENV` | Cloud Run | `production` |
+| `VITE_API_URL` | Build time | Cloud Run service URL |
