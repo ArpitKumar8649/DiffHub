@@ -39,7 +39,7 @@ Most portfolio projects wrap a CRUD app in a Git-inspired UI. DiffHub implements
 └─────────────────────────────┬───────────────────────────────┘
                               │ Prisma ORM
 ┌─────────────────────────────▼───────────────────────────────┐
-│                       SQLite (Sandbox)                       │
+│                       PostgreSQL (Aiven)                       │
 │                                                             │
 │  Repo → Branch → Commit → Delta → Blob                     │
 │                        ↘ TreeNodeRecord                     │
@@ -133,20 +133,22 @@ C (orphaned after branch delete)  Deletable: {C, C's blobs}
 
 ---
 
-## Database Schema (SQLite)
+## Database Schema (PostgreSQL)
 
 ```sql
 Repo      (id, name)
 Branch    (id, name, headSha, repoId)
-Commit    (id, sha, message, author, timestamp, parentShas, treeSha, branchId)
-Delta     (id, commitSha, filePath, baseBlobSha, blobSha, operations)
+Commit    (id, sha, message, author, timestamp, parentShas[], treeSha, branchId)
+Delta     (id, commitSha, filePath, baseBlobSha, blobSha, operations JSON)
 Blob      (sha PRIMARY KEY, content, repoId)
 TreeNode  (id, commitSha, nodeType, path, sha, parentPath)
 ```
 
 Key design decisions:
 - `Blob.sha` is the primary key — content-addressed storage makes deduplication structural.
-- `Commit.parentShas` and `Delta.operations` are implemented as stringified JSON because SQLite doesn't natively support array/JSON columns in Prisma. They are serialized/deserialized in the application layer.
+- `Commit.parentShas` is an array — natively supports merge commits with two parents.
+- `Delta.operations` is JSON — queryable diff data, not opaque binary.
+- DAG traversal uses PostgreSQL recursive CTEs — no application-level graph loading.
 
 ---
 
@@ -177,7 +179,7 @@ Multi-file project simulation (30 commits, 1-3 files changed per commit):
 
 **Backend:** Node.js, Express, TypeScript, Prisma ORM
 
-**Database:** SQLite (configured for the local sandbox environment)
+**Database:** PostgreSQL (Aiven)
 
 **Algorithms:** Myers diff (O(ND)), Merkle tree hashing, three-way merge, BFS garbage collection, delta encoding
 
@@ -191,10 +193,10 @@ git clone <repository-url>
 cd <repository-directory>
 npm install
 
-# 2. Set up the server database (SQLite)
+# 2. Set up the server database (PostgreSQL)
 cd server
 npm install
-npx prisma db push
+npx prisma migrate deploy
 npx prisma generate
 npm run seed
 

@@ -97,7 +97,7 @@ commitsRouter.post("/", async (req, res) => {
           filePath: path,
           baseBlobSha,
           blobSha: newBlobSha ?? "",
-          operations: operations, // Stringify for SQLite
+          operations: operations,
           changeType,
         };
       }),
@@ -119,7 +119,7 @@ commitsRouter.post("/", async (req, res) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     allTreeNodes.push({ nodeType: "tree", path: "/", sha: treeSha, parentPath: null as any });
 
-    const serializedParentShas = parentSha ? [parentSha] : []; // Stringify for SQLite
+    const serializedParentShas = parentSha ? [parentSha] : [];
 
     const commit = await prisma.commit.create({
       data: {
@@ -206,7 +206,7 @@ commitsRouter.get("/:sha", async (req, res) => {
         ]);
         return {
           ...delta,
-          operations: delta.operations, // Deserialize for frontend
+          operations: delta.operations,
           oldContent: oldBlob?.content ?? "",
           newContent: newBlob?.content ?? "",
         };
