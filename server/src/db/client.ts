@@ -25,4 +25,4 @@ const createPrismaClient = () =>
 export const prisma =
   process.env.NODE_ENV === "production"
     ? createPrismaClient()
-    : (globalForPrisma.prisma ?? (globalForPrisma.prisma = createPrismaClient()));
+    : globalForPrisma.prisma ?? (globalForPrisma.prisma = createPrismaClient());

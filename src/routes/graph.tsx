@@ -23,6 +23,8 @@ export const Route = createFileRoute("/graph")({
   component: GraphPage,
 });
 
+const REPO_NAME = "diffhub-demo";
+
 // ─── Layout Constants ────────────────────────────────────────────────────────
 const NODE_R = 9;
 const LANE_W = 44;
@@ -536,8 +538,7 @@ function GraphCanvas({ commits, branches, activeSha, onSelectCommit }: GraphCanv
 }
 // ─── Graph Page ───────────────────────────────────────────────────────────────
 function GraphPage() {
-  const repoName = new URLSearchParams(window.location.search).get("repoId");
-  const { data: dag, isLoading } = useDAG(repoName || "");
+  const { data: dag, isLoading } = useDAG(REPO_NAME);
   const [activeSha, setActiveSha] = useState<string | null>(null);
   const [showGC, setShowGC] = useState(false);
 
@@ -560,7 +561,7 @@ function GraphPage() {
       {/* Toolbar */}
       <div className="flex items-center gap-3 border-b border-border bg-sidebar px-5 py-2.5">
         <Link
-          to={`/editor?repoId=${repoName}`}
+          to="/"
           className="inline-flex items-center gap-1.5 rounded-md border border-border bg-secondary/60 px-3 py-1.5 text-[12px] font-medium text-foreground transition-colors hover:border-primary/60 hover:bg-primary/10 hover:text-primary"
         >
           <ArrowLeft className="h-3.5 w-3.5" />

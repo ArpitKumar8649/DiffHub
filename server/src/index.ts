@@ -7,7 +7,6 @@ import { reposRouter } from "./routes/repos";
 import { mergeRouter } from "./routes/merge";
 import { gcRouter } from "./routes/gc";
 import { prisma } from "./db/client";
-import { optionalAuth, requireAuth } from "./middleware/auth";
 
 dotenv.config();
 
@@ -20,7 +19,7 @@ const NODE_ENV = process.env.NODE_ENV || "development";
 // In production: allow only the Firebase Hosting domain
 const allowedOrigins = process.env.CORS_ORIGIN
   ? process.env.CORS_ORIGIN.split(",").map((o) => o.trim())
-  : ["http://localhost:5173", "http://localhost:8080", "http://localhost:4173"];
+  : ["http://localhost:5173", "http://localhost:4173"];
 
 app.use(
   cors({
@@ -33,7 +32,7 @@ app.use(
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
-  }),
+  })
 );
 
 app.use(express.json({ limit: "10mb" }));
@@ -43,12 +42,6 @@ app.use(express.json({ limit: "10mb" }));
 app.set("trust proxy", 1);
 
 // ── Routes ────────────────────────────────────────────────────────────────────
-// Apply optionalAuth globally so req.user is populated if token is present,
-// but doesn't reject if not (useful for public repos or backward compatibility)
-app.use(optionalAuth);
-
-// Alternatively, to strictly require auth for mutations, we could apply `requireAuth`
-// to specific router paths or endpoints. For this update, we inject `optionalAuth`.
 app.use("/api/commits", commitsRouter);
 app.use("/api/branches", branchesRouter);
 app.use("/api/repos", reposRouter);
@@ -84,10 +77,17 @@ app.get("/", (_, res) => {
 });
 
 // ── Global error handler ──────────────────────────────────────────────────────
-app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-  console.error("Unhandled error:", err.message);
-  res.status(500).json({ error: "Internal server error" });
-});
+app.use(
+  (
+    err: Error,
+    _req: express.Request,
+    res: express.Response,
+    _next: express.NextFunction
+  ) => {
+    console.error("Unhandled error:", err.message);
+    res.status(500).json({ error: "Internal server error" });
+  }
+);
 
 // ── Start ─────────────────────────────────────────────────────────────────────
 async function start() {
