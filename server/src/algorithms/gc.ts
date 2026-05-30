@@ -55,9 +55,7 @@ async function bfsCommits(roots: string[]): Promise<Set<string>> {
     for (const commit of commits) {
       let parsedParentShas: string[] = [];
       try {
-        parsedParentShas = Array.isArray(commit.parentShas)
-          ? commit.parentShas
-          : commit.parentShas;
+        parsedParentShas = Array.isArray(commit.parentShas) ? commit.parentShas : commit.parentShas;
       } catch (e) {
         // Fallback to empty array if parsing fails (SQLite stringified JSON issue)
       }

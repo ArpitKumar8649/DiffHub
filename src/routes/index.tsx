@@ -1,252 +1,93 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, useEffect } from "react";
-import { GitGraph, GitMerge } from "lucide-react";
-import { CommitSidebar } from "@/components/diffhub/CommitSidebar";
-import { MergePanel } from "@/components/diffhub/MergePanel";
-import { EditorPane } from "@/components/diffhub/EditorPane";
-import { DiffViewer } from "@/components/diffhub/DiffViewer";
-import { FileTree, type FileEntry } from "@/components/diffhub/FileTree";
-import { api } from "@/lib/api";
-import { useRepo, useCreateRepo } from "@/hooks/useRepo";
-import { useCommits, useCommit, useCreateCommit } from "@/hooks/useCommits";
-import { useBranches, useBranchHead, useCreateBranch, useDeleteBranch } from "@/hooks/useBranch";
-import type { Branch, Commit } from "@/lib/types";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
+import { Github, Play } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
 
 export const Route = createFileRoute("/")({
-  component: DiffHubApp,
+  component: Landing,
 });
 
-const REPO_NAME = "diffhub-demo";
-const DEFAULT_FILE = "src/main.ts";
-
-function DiffHubApp() {
-  const [activeSha, setActiveSha] = useState<string | null>(null);
-  const [files, setFiles] = useState<Record<string, string>>({});
-  const [activeFile, setActiveFile] = useState<string>(DEFAULT_FILE);
-  const [currentBranchId, setCurrentBranchId] = useState<string | null>(null);
-  const [initialized, setInitialized] = useState(false);
-  const [mergeMode, setMergeMode] = useState(false);
-
-  // Repo initialization
-  const { data: repo } = useRepo(REPO_NAME);
-  const createRepo = useCreateRepo();
-
-  useEffect(() => {
-    if (!initialized) {
-      createRepo.mutate(REPO_NAME);
-      setInitialized(true);
-    }
-  }, [initialized, createRepo]);
-
-  // Branch management
-  const { data: branches = [] } = useBranches(repo?.id);
-  const createBranch = useCreateBranch();
-  const deleteBranch = useDeleteBranch();
-
-  useEffect(() => {
-    if (branches.length > 0 && !currentBranchId) {
-      setCurrentBranchId(branches[0].id);
-    }
-  }, [branches, currentBranchId]);
-
-  const sourceBranchForMerge = branches.find((b) => b.id !== currentBranchId) ?? null;
-
-  // Data fetching
-  const { data: commits = [], isLoading } = useCommits(currentBranchId ?? undefined);
-  const { data: activeCommitDetail } = useCommit(activeSha);
-  const { data: headData } = useBranchHead(currentBranchId ?? undefined);
-  const createCommit = useCreateCommit();
-
-  // Load HEAD files into working directory when branch changes
-  useEffect(() => {
-    if (headData?.files && Object.keys(headData.files).length > 0) {
-      setFiles(headData.files);
-      const firstFile = Object.keys(headData.files)[0];
-      setActiveFile(firstFile);
-    } else if (headData?.content) {
-      setFiles({ [DEFAULT_FILE]: headData.content });
-      setActiveFile(DEFAULT_FILE);
-    }
-  }, [headData]);
-
-  const handleSwitchBranch = (branch: Branch) => {
-    setCurrentBranchId(branch.id);
-    setActiveSha(null);
-    setFiles({}); // Clear — useEffect above will reload from new HEAD
-  };
-
-  const handleCreateBranch = (name: string) => {
-    if (!repo?.id) return;
-    const headSha = commits[0]?.sha;
-    if (!headSha) return;
-    createBranch.mutate(
-      { name, fromSha: headSha, repoId: repo.id },
-      {
-        onSuccess: (branch) => {
-          setCurrentBranchId(branch.id);
-        },
-      },
-    );
-  };
-
-  const handleDeleteBranch = (branchId: string) => {
-    deleteBranch.mutate(branchId, {
-      onSuccess: () => {
-        if (branchId === currentBranchId) {
-          const main = branches.find((b) => b.name === "main");
-          if (main) setCurrentBranchId(main.id);
-        }
-      },
-    });
-  };
-
-  const handleCommit = async (message: string) => {
-    if (!currentBranchId || Object.keys(files).length === 0) return;
-    const parentSha = commits[0]?.sha ?? null;
-    await createCommit.mutateAsync({
-      content: Object.values(files)[0] ?? "", // temporary single-file fallback for old createCommit signature
-      message,
-      parentSha,
-      branchId: currentBranchId,
-      author: "you",
-    });
-  };
-
-  const handleFileChange = (content: string) => {
-    setFiles((prev) => ({ ...prev, [activeFile]: content }));
-  };
-
-  const handleFileUpload = (name: string, content: string) => {
-    const path = name.includes("/") ? name : `src/${name}`;
-    setFiles((prev) => ({ ...prev, [path]: content }));
-    setActiveFile(path);
-  };
-
-  const handleRestore = async (sha: string) => {
-    try {
-      const commitDetail = await api.getCommit(sha);
-      const delta = commitDetail.deltas[0];
-      if (delta?.newContent) {
-        setFiles((prev) => ({ ...prev, [delta.filePath]: delta.newContent }));
-        setActiveFile(delta.filePath);
-      }
-      setActiveSha(null);
-    } catch (e) {
-      console.error("Failed to restore commit", e);
-    }
-  };
-
-  const getFileEntries = (): FileEntry[] => {
-    const headCommit = commits[0];
-    const changedPaths = new Set(
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      headCommit?.deltas?.map((d: any) => d.filePath) ?? [],
-    );
-    return Object.keys(files).map((path) => ({
-      path,
-      changeType: changedPaths.has(path) ? "modified" : "unchanged",
-    }));
-  };
-
-  const activeCommitFileEntries: FileEntry[] = activeCommitDetail
-    ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      activeCommitDetail.deltas.map((d: any) => ({
-        path: d.filePath,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        changeType: (d as any).changeType ?? "modified",
-      }))
-    : [];
-
-  const currentHeadSha = commits[0]?.sha ?? null;
-
-  if (isLoading && commits.length === 0) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-background">
-        <p className="font-mono text-sm text-muted-foreground">Connecting to repository...</p>
-      </div>
-    );
-  }
+function Landing() {
+  const { user } = useAuth();
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-background text-foreground">
-      <CommitSidebar
-        commits={commits}
-        activeSha={activeSha}
-        onSelect={setActiveSha}
-        onRestore={handleRestore}
-        branches={branches}
-        activeBranchId={currentBranchId}
-        onSwitchBranch={handleSwitchBranch}
-        onCreateBranch={handleCreateBranch}
-        onDeleteBranch={handleDeleteBranch}
-        currentHeadSha={currentHeadSha}
-      />
-
-      <main className="flex min-w-0 flex-1 flex-col">
-        {/* Top bar */}
-        <div className="flex items-center justify-end gap-2 border-b border-border bg-sidebar px-4 py-1.5">
-          <Link
-            to="/graph"
-            className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <GitGraph className="h-3.5 w-3.5" />
-            View Graph
-          </Link>
-          <button
-            onClick={() => setMergeMode(true)}
-            disabled={branches.length < 2}
-            className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <GitMerge className="h-3.5 w-3.5" />
-            Merge
-          </button>
+    <div className="min-h-screen bg-black text-white flex flex-col font-sans antialiased overflow-hidden selection:bg-neutral-800">
+      {/* Navbar */}
+      <nav className="flex items-center justify-between p-6 md:px-12 border-b border-neutral-900/50 backdrop-blur-md sticky top-0 z-50">
+        <div className="flex items-center gap-2">
+          <div className="w-6 h-6 bg-white rounded-sm rotate-45 flex items-center justify-center">
+            <div className="w-3 h-3 bg-black rounded-sm -rotate-45" />
+          </div>
+          <span className="text-xl tracking-tight font-medium">DiffHub</span>
         </div>
-
-        {/* Content */}
-        <div className="flex min-h-0 flex-1">
-          {mergeMode && sourceBranchForMerge && currentBranchId ? (
-            <MergePanel
-              sourceBranch={sourceBranchForMerge}
-              targetBranch={branches.find((b) => b.id === currentBranchId)!}
-              onComplete={() => {
-                setMergeMode(false);
-                setFiles({});
-              }}
-              onCancel={() => setMergeMode(false)}
-            />
-          ) : activeSha && activeCommitDetail ? (
-            <>
-              <div className="w-48 shrink-0 border-r border-border bg-sidebar overflow-y-auto">
-                <FileTree
-                  files={activeCommitFileEntries}
-                  activePath={activeCommitDetail.deltas[0]?.filePath ?? null}
-                  onSelect={() => {}}
-                />
-              </div>
-              <DiffViewer
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                commit={activeCommitDetail as any}
-                onBack={() => setActiveSha(null)}
-              />
-            </>
+        <div>
+          {user ? (
+            <Link to="/import">
+              <Button variant="default" className="bg-white text-black hover:bg-neutral-200">
+                Go to Workspace
+              </Button>
+            </Link>
           ) : (
-            <>
-              <div className="w-48 shrink-0 border-r border-border bg-sidebar overflow-y-auto">
-                <FileTree
-                  files={getFileEntries()}
-                  activePath={activeFile}
-                  onSelect={setActiveFile}
-                />
-              </div>
-              <EditorPane
-                value={files[activeFile] ?? ""}
-                onChange={handleFileChange}
-                onCommit={handleCommit}
-                activeFile={activeFile}
-                onFileUpload={handleFileUpload}
-              />
-            </>
+            <Link to="/login">
+              <Button
+                variant="outline"
+                className="border-neutral-800 hover:bg-neutral-900 text-neutral-300"
+              >
+                Sign In
+              </Button>
+            </Link>
           )}
+        </div>
+      </nav>
+
+      {/* Hero */}
+      <main className="flex-1 flex flex-col items-center justify-center text-center px-4 relative">
+        {/* Subtle radial gradient background */}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-neutral-900/20 via-black to-black -z-10 pointer-events-none" />
+
+        <div className="max-w-3xl space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-1000">
+          <div className="inline-flex items-center rounded-full border border-neutral-800 bg-neutral-900/30 px-3 py-1 text-sm text-neutral-400">
+            <span className="flex h-2 w-2 rounded-full bg-emerald-500 mr-2 animate-pulse" />
+            v1.0 is now live
+          </div>
+
+          <h1 className="text-5xl md:text-7xl font-light tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-white to-neutral-500">
+            Version control,
+            <br />
+            reimagined.
+          </h1>
+
+          <p className="text-lg md:text-xl text-neutral-400 max-w-xl mx-auto font-light leading-relaxed">
+            A pure, scratch-built version control engine right in your browser. Experience O(ND)
+            diffs, Merkle tree commits, and real DAG traversal in a frictionless UI.
+          </p>
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-8">
+            <Link to={user ? "/import" : "/login"} className="w-full sm:w-auto">
+              <Button
+                size="lg"
+                className="w-full sm:w-auto rounded-full bg-white text-black hover:bg-neutral-200 h-12 px-8 text-base"
+              >
+                Start Building
+                <Play className="ml-2 w-4 h-4 fill-current" />
+              </Button>
+            </Link>
+            <a
+              href="https://github.com"
+              target="_blank"
+              rel="noreferrer"
+              className="w-full sm:w-auto"
+            >
+              <Button
+                size="lg"
+                variant="outline"
+                className="w-full sm:w-auto rounded-full border-neutral-800 bg-black hover:bg-neutral-900 text-neutral-300 h-12 px-8 text-base"
+              >
+                <Github className="mr-2 w-4 h-4" />
+                View Source
+              </Button>
+            </a>
+          </div>
         </div>
       </main>
     </div>

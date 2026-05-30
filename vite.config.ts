@@ -12,25 +12,20 @@ export default defineConfig({
         output: {
           manualChunks: {
             "monaco-editor": ["@monaco-editor/react"],
-            "d3": ["d3"],
-            "vendor": [
-              "react",
-              "react-dom",
-              "@tanstack/react-router",
-              "@tanstack/react-query"
-            ]
-          }
-        }
-      }
+            d3: ["d3"],
+            vendor: ["react", "react-dom", "@tanstack/react-router", "@tanstack/react-query"],
+          },
+        },
+      },
     },
     server: {
       // In development, proxy API calls to the local Express backend to avoid CORS issues
       proxy: {
         "/api": {
           target: "http://localhost:3001",
-          changeOrigin: true
-        }
-      }
-    }
-  }
+          changeOrigin: true,
+        },
+      },
+    },
+  },
 });
