@@ -78,7 +78,7 @@ function ImportPage() {
 
     const suggestedName =
       repoName ||
-      (files[0] as unknown as { webkitRelativePath?: string }).webkitRelativePath.split("/")[0] ||
+      (files[0] as unknown as { webkitRelativePath?: string }).webkitRelativePath?.split("/")[0] ||
       "local-project";
     importMutation.mutate({ name: suggestedName, files: fileMap });
   };
@@ -109,7 +109,7 @@ function ImportPage() {
       importMutation.mutate({ name: suggestedName, files: fileMap });
     } catch (err: unknown) {
       setIsProcessing(false);
-      alert("Error parsing ZIP: " + err.message);
+      alert("Error parsing ZIP: " + (err as Error).message);
     }
   };
 
