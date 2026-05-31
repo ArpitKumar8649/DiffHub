@@ -126,8 +126,8 @@ function ImportPage() {
         </div>
       </header>
 
-      <main className="flex-1 flex flex-col items-center justify-center p-6">
-        <div className="w-full max-w-2xl space-y-6">
+      <main className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 overflow-y-auto w-full">
+        <div className="w-full max-w-2xl space-y-6 flex flex-col">
           <input
             type="text"
             placeholder="Repository Name (Optional)"
@@ -136,31 +136,31 @@ function ImportPage() {
             onChange={(e) => setRepoName(e.target.value)}
           />
 
-          <div className="border border-neutral-800 bg-[#0A0A0A] rounded-xl overflow-hidden shadow-2xl shadow-black">
+          <div className="border border-neutral-800 bg-[#0A0A0A] rounded-xl overflow-hidden shadow-2xl shadow-black flex-shrink-0">
             {/* Tabs */}
-            <div className="flex border-b border-neutral-800">
+            <div className="flex border-b border-neutral-800 flex-wrap sm:flex-nowrap">
               <button
                 onClick={() => setActiveTab("local")}
-                className={`flex-1 py-4 text-sm tracking-wide font-medium transition-colors ${activeTab === "local" ? "text-white border-b-2 border-white" : "text-neutral-500 hover:text-neutral-300"}`}
+                className={`flex-1 py-3 sm:py-4 px-2 text-xs sm:text-sm tracking-wide font-medium transition-colors whitespace-nowrap ${activeTab === "local" ? "text-white border-b-2 border-white" : "text-neutral-500 hover:text-neutral-300"}`}
               >
                 Local Directory
               </button>
               <button
                 onClick={() => setActiveTab("zip")}
-                className={`flex-1 py-4 text-sm tracking-wide font-medium transition-colors ${activeTab === "zip" ? "text-white border-b-2 border-white" : "text-neutral-500 hover:text-neutral-300"}`}
+                className={`flex-1 py-3 sm:py-4 px-2 text-xs sm:text-sm tracking-wide font-medium transition-colors whitespace-nowrap ${activeTab === "zip" ? "text-white border-b-2 border-white" : "text-neutral-500 hover:text-neutral-300"}`}
               >
                 ZIP Archive
               </button>
               <button
                 onClick={() => setActiveTab("github")}
-                className={`flex-1 py-4 text-sm tracking-wide font-medium transition-colors ${activeTab === "github" ? "text-white border-b-2 border-white" : "text-neutral-500 hover:text-neutral-300"}`}
+                className={`flex-1 py-3 sm:py-4 px-2 text-xs sm:text-sm tracking-wide font-medium transition-colors whitespace-nowrap ${activeTab === "github" ? "text-white border-b-2 border-white" : "text-neutral-500 hover:text-neutral-300"}`}
               >
                 GitHub Repo
               </button>
             </div>
 
             {/* Content Area */}
-            <div className="p-12 min-h-[300px] flex flex-col items-center justify-center">
+            <div className="p-6 sm:p-12 min-h-[250px] sm:min-h-[300px] flex flex-col items-center justify-center">
               {activeTab === "local" && (
                 <div className="w-full text-center space-y-6">
                   <div className="mx-auto w-16 h-16 rounded-full bg-neutral-900 flex items-center justify-center border border-neutral-800">

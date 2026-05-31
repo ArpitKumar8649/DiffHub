@@ -49,12 +49,19 @@ commitsRouter.post("/", async (req, res) => {
         // Reconstruct parent tree from stored records for diffing
         // We only need the flat blob list for diffTrees, so build a minimal root
         const parentBlobs = parentTreeNodes
-      .filter((n: { nodeType: string }) => n.nodeType === "blob")
-      .map((n: { path: string; sha: string }) => ({ type: "blob" as const, path: n.path, sha: n.sha, content: "" }));
+          .filter((n: { nodeType: string }) => n.nodeType === "blob")
+          .map((n: { path: string; sha: string }) => ({
+            type: "blob" as const,
+            path: n.path,
+            sha: n.sha,
+            content: "",
+          }));
         oldTree = {
           type: "tree",
           path: "/",
-          sha: parentTreeNodes.find((n: { parentPath: string | null }) => n.parentPath === null)?.sha ?? "",
+          sha:
+            parentTreeNodes.find((n: { parentPath: string | null }) => n.parentPath === null)
+              ?.sha ?? "",
           children: parentBlobs,
         };
       }
@@ -145,6 +152,7 @@ commitsRouter.post("/", async (req, res) => {
     const parsedCommit = {
       ...commit,
       parentShas: commit.parentShas,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       deltas: commit.deltas.map((d: any) => ({
         ...d,
         operations: d.operations,
@@ -172,9 +180,11 @@ commitsRouter.get("/", async (req, res) => {
     });
 
     // Deserialize JSON strings to arrays for frontend
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const parsedCommits = commits.map((c: any) => ({
       ...c,
       parentShas: c.parentShas,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       deltas: c.deltas.map((d: any) => ({
         ...d,
         operations: d.operations,
@@ -197,6 +207,7 @@ commitsRouter.get("/:sha", async (req, res) => {
     if (!commit) return res.status(404).json({ error: "Commit not found" });
 
     const deltasWithContent = await Promise.all(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       commit.deltas.map(async (delta: any) => {
         const [newBlob, oldBlob] = await Promise.all([
           prisma.blob.findUnique({ where: { sha: delta.blobSha } }),
@@ -242,6 +253,7 @@ commitsRouter.get("/:sha/history", async (req, res) => {
   try {
     const history = await getFullCommitHistory(req.params.sha);
     // Deserialize parentShas for the history payload
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const parsedHistory = history.map((h: any) => ({
       ...h,
       parentShas: h.parentShas,
