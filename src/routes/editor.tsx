@@ -106,7 +106,7 @@ function DiffHubApp() {
     if (!currentBranchId || Object.keys(files).length === 0) return;
     const parentSha = commits[0]?.sha ?? null;
     await createCommit.mutateAsync({
-      content: Object.values(files)[0] ?? "", // temporary single-file fallback for old createCommit signature
+      files,
       message,
       parentSha,
       branchId: currentBranchId,
