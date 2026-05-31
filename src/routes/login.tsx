@@ -1,8 +1,6 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useAuth } from "@/contexts/AuthContext";
 import { useEffect, useState } from "react";
-import { signInWithEmailAndPassword } from "firebase/auth";
-import { auth } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/login")({
@@ -10,11 +8,12 @@ export const Route = createFileRoute("/login")({
 });
 
 function Login() {
-  const { user, signInWithGoogle } = useAuth();
+  const { user, signInWithGoogle, loginWithToken } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -24,10 +23,27 @@ function Login() {
 
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError("");
+    setLoading(true);
+
     try {
-      await signInWithEmailAndPassword(auth, email, password);
+      const res = await fetch(`${import.meta.env.VITE_API_URL || ""}/api/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to sign in");
+      }
+
+      // Store the token and user data in context
+      loginWithToken(data.token, data.user);
     } catch (err: unknown) {
       setError((err as Error).message);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -59,10 +75,19 @@ function Login() {
             type="submit"
             variant="default"
             className="mt-4 h-12 bg-white text-black hover:bg-neutral-200 font-medium text-base"
+            disabled={loading}
           >
-            Sign In with Email
+            {loading ? "Signing in..." : "Sign In with Email"}
           </Button>
         </form>
+
+        <div className="mt-4 text-center text-sm text-neutral-500">
+          Don't have an account?{" "}
+          <Link to="/signup" className="text-white hover:underline">
+            Sign Up
+          </Link>
+        </div>
+
         <div className="mt-8 relative">
           <div className="absolute inset-0 flex items-center">
             <div className="w-full border-t border-neutral-800"></div>

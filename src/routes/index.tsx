@@ -1,4 +1,4 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Github, Play } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -8,7 +8,17 @@ export const Route = createFileRoute("/")({
 });
 
 function Landing() {
-  const { user } = useAuth();
+  const { user, signInAnonymously } = useAuth();
+  const navigate = useNavigate();
+
+  const handleDemoMode = async () => {
+    try {
+      await signInAnonymously();
+      navigate({ to: "/import" });
+    } catch (err) {
+      console.error("Demo login failed:", err);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-black text-white flex flex-col font-sans antialiased overflow-hidden selection:bg-neutral-800">
@@ -20,7 +30,7 @@ function Landing() {
           </div>
           <span className="text-xl tracking-tight font-medium">DiffHub</span>
         </div>
-        <div>
+        <div className="flex gap-4">
           {user ? (
             <Link to="/import">
               <Button variant="default" className="bg-white text-black hover:bg-neutral-200">
@@ -28,14 +38,23 @@ function Landing() {
               </Button>
             </Link>
           ) : (
-            <Link to="/login">
+            <>
               <Button
                 variant="outline"
-                className="border-neutral-800 hover:bg-neutral-900 text-neutral-300"
+                className="border-emerald-500 hover:bg-emerald-950 text-emerald-400"
+                onClick={handleDemoMode}
               >
-                Sign In
+                Demo Mode
               </Button>
-            </Link>
+              <Link to="/login">
+                <Button
+                  variant="outline"
+                  className="border-neutral-800 hover:bg-neutral-900 text-neutral-300"
+                >
+                  Sign In
+                </Button>
+              </Link>
+            </>
           )}
         </div>
       </nav>
