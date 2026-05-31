@@ -60,7 +60,7 @@ mergeRouter.post("/preview", async (req, res) => {
     // Fast-forward check: if source is already in target's history,
     // no merge needed — target is already up to date
     const targetHistory = await getFullCommitHistory(targetBranch.headSha);
-    const targetShas = new Set(targetHistory.map((c) => c.sha));
+    const targetShas = new Set(targetHistory.map((c: { sha: string }) => c.sha));
     if (targetShas.has(sourceBranch.headSha)) {
       return res.json({
         status: "up_to_date",

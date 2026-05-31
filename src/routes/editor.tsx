@@ -163,14 +163,14 @@ function DiffHubApp() {
 
   if (isLoading && commits.length === 0) {
     return (
-      <div className="flex h-screen items-center justify-center bg-background">
-        <p className="font-mono text-sm text-muted-foreground">Connecting to repository...</p>
+      <div className="flex h-screen items-center justify-center bg-black text-white">
+        <p className="font-mono text-sm text-neutral-500">Connecting to repository...</p>
       </div>
     );
   }
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-background text-foreground">
+    <div className="flex h-screen w-full overflow-hidden bg-black text-white font-sans antialiased selection:bg-neutral-800">
       <CommitSidebar
         commits={commits}
         activeSha={activeSha}
@@ -184,12 +184,12 @@ function DiffHubApp() {
         currentHeadSha={currentHeadSha}
       />
 
-      <main className="flex min-w-0 flex-1 flex-col">
+      <main className="flex min-w-0 flex-1 flex-col bg-[#050505]">
         {/* Top bar */}
-        <div className="flex items-center justify-end gap-2 border-b border-border bg-sidebar px-4 py-1.5">
+        <div className="flex items-center justify-end gap-2 border-b border-neutral-900 bg-black px-4 py-1.5">
           <Link
             to={`/graph?repoId=${repoName}`}
-            className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+            className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-[11px] text-neutral-400 transition-colors hover:text-white"
           >
             <GitGraph className="h-3.5 w-3.5" />
             View Graph
@@ -197,7 +197,7 @@ function DiffHubApp() {
           <button
             onClick={() => setMergeMode(true)}
             disabled={branches.length < 2}
-            className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-[11px] text-neutral-400 transition-colors hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
           >
             <GitMerge className="h-3.5 w-3.5" />
             Merge
@@ -218,7 +218,7 @@ function DiffHubApp() {
             />
           ) : activeSha && activeCommitDetail ? (
             <>
-              <div className="w-48 shrink-0 border-r border-border bg-sidebar overflow-y-auto">
+              <div className="w-48 shrink-0 border-r border-neutral-900 bg-black overflow-y-auto">
                 <FileTree
                   files={activeCommitFileEntries}
                   activePath={activeCommitDetail.deltas[0]?.filePath ?? null}
@@ -233,7 +233,7 @@ function DiffHubApp() {
             </>
           ) : (
             <>
-              <div className="w-48 shrink-0 border-r border-border bg-sidebar overflow-y-auto">
+              <div className="w-48 shrink-0 border-r border-neutral-900 bg-black overflow-y-auto">
                 <FileTree
                   files={getFileEntries()}
                   activePath={activeFile}

@@ -24,16 +24,16 @@ gcRouter.post("/", async (req, res) => {
       prisma.blob.findMany({ select: { sha: true } }),
     ]);
 
-    const allCommitShas = new Set(allCommits.map((c) => c.sha));
-    const allBlobShas = new Set(allBlobs.map((b) => b.sha));
+    const allCommitShas = new Set<string>(allCommits.map((c: { sha: string }) => c.sha));
+    const allBlobShas = new Set<string>(allBlobs.map((b: { sha: string }) => b.sha));
 
     // Step 3: Compute unreachable sets (complement of reachable)
-    const unreachableCommitShas = new Set(
-      Array.from(allCommitShas).filter((sha) => !reachability.reachableCommitShas.has(sha)),
+    const unreachableCommitShas = new Set<string>(
+      Array.from(allCommitShas).filter((sha: string) => !reachability.reachableCommitShas.has(sha)),
     );
 
-    const unreachableBlobShas = new Set(
-      Array.from(allBlobShas).filter((sha) => !reachability.reachableBlobShas.has(sha)),
+    const unreachableBlobShas = new Set<string>(
+      Array.from(allBlobShas).filter((sha: string) => !reachability.reachableBlobShas.has(sha)),
     );
 
     // Step 4: Count unreachable deltas and tree nodes
@@ -137,10 +137,10 @@ gcRouter.get("/status", async (req, res) => {
     const orphanedCommits = totalCommits - reachability.totalReachableCommits;
     const orphanedBlobs = totalBlobs - reachability.totalReachableBlobs;
 
-    const unreachableBlobShas = new Set(
+    const unreachableBlobShas = new Set<string>(
       (await prisma.blob.findMany({ select: { sha: true } }))
-        .map((b) => b.sha)
-        .filter((sha) => !reachability.reachableBlobShas.has(sha)),
+        .map((b: { sha: string }) => b.sha)
+        .filter((sha: string) => !reachability.reachableBlobShas.has(sha)),
     );
 
     const bytesReclaimable = await computeBytesReclaimable(unreachableBlobShas);

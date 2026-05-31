@@ -145,6 +145,7 @@ TreeNode  (id, commitSha, nodeType, path, sha, parentPath)
 ```
 
 Key design decisions:
+
 - `Blob.sha` is the primary key — content-addressed storage makes deduplication structural.
 - `Commit.parentShas` is an array — natively supports merge commits with two parents.
 - `Delta.operations` is JSON — queryable diff data, not opaque binary.
@@ -156,20 +157,20 @@ Key design decisions:
 
 Run `npm run benchmark` in the `server/` directory to reproduce.
 
-| File Size | Commits | Full Snapshots | Delta Storage | Reduction |
-|-----------|---------|----------------|---------------|-----------|
-| 50 lines  | 20      | ~60.7 KB       | ~1.6 KB       | ~97.4%    |
-| 250 lines | 20      | ~361.5 KB      | ~2.1 KB       | ~99.4%    |
-| 500 lines | 20      | ~733.1 KB      | ~1.6 KB       | ~99.8%    |
-| 1000 lines| 20      | ~1.44 MB       | ~1.8 KB       | ~99.9%    |
+| File Size  | Commits | Full Snapshots | Delta Storage | Reduction |
+| ---------- | ------- | -------------- | ------------- | --------- |
+| 50 lines   | 20      | ~60.7 KB       | ~1.6 KB       | ~97.4%    |
+| 250 lines  | 20      | ~361.5 KB      | ~2.1 KB       | ~99.4%    |
+| 500 lines  | 20      | ~733.1 KB      | ~1.6 KB       | ~99.8%    |
+| 1000 lines | 20      | ~1.44 MB       | ~1.8 KB       | ~99.9%    |
 
 Multi-file project simulation (30 commits, 1-3 files changed per commit):
 
-| Project Size       | Full History | Delta History | Reduction |
-|--------------------|--------------|---------------|-----------|
-| 5 files × 100 lines | ~493.6 KB   | ~4.9 KB       | ~99.0%    |
-| 20 files × 300 lines| ~6.29 MB    | ~5.5 KB       | ~99.9%    |
-| 50 files × 500 lines| ~26.66 MB   | ~5.1 KB       | ~100.0%   |
+| Project Size         | Full History | Delta History | Reduction |
+| -------------------- | ------------ | ------------- | --------- |
+| 5 files × 100 lines  | ~493.6 KB    | ~4.9 KB       | ~99.0%    |
+| 20 files × 300 lines | ~6.29 MB     | ~5.5 KB       | ~99.9%    |
+| 50 files × 500 lines | ~26.66 MB    | ~5.1 KB       | ~100.0%   |
 
 ---
 
@@ -241,12 +242,14 @@ Browser
 Deployment is fully automated via GitHub Actions (`.github/workflows/deploy.yml`).
 
 **Prerequisites:**
+
 - Google Cloud account with Cloud Run and Artifact Registry enabled
 - Firebase project configured for hosting
 - Aiven PostgreSQL database instance
 - Workload Identity Federation configured in GCP for GitHub Actions
 
 **GitHub Secrets Required:**
+
 - `GCP_PROJECT_ID`: Your Google Cloud Project ID
 - `WIF_PROVIDER`: Workload Identity Provider string
 - `WIF_SERVICE_ACCOUNT`: Service account email
@@ -255,10 +258,12 @@ Deployment is fully automated via GitHub Actions (`.github/workflows/deploy.yml`
 - `VITE_API_URL`: The Cloud Run service URL for the frontend to consume
 
 **Cloud Run Secrets Required:**
+
 - `diffhub-database-url`: Aiven PostgreSQL connection string
 - `diffhub-cors-origin`: Firebase Hosting URL
 
 Once secrets are configured, any push to the `main` branch will:
+
 1. Compile and containerize the backend.
 2. Run database migrations via Prisma.
 3. Deploy the backend to Cloud Run.
@@ -267,9 +272,9 @@ Once secrets are configured, any push to the `main` branch will:
 
 ### Environment Variables
 
-| Variable | Where | Description |
-|----------|-------|-------------|
+| Variable       | Where                      | Description                        |
+| -------------- | -------------------------- | ---------------------------------- |
 | `DATABASE_URL` | Cloud Run (Secret Manager) | Aiven PostgreSQL connection string |
-| `CORS_ORIGIN` | Cloud Run (Secret Manager) | Firebase Hosting URL |
-| `NODE_ENV` | Cloud Run | `production` |
-| `VITE_API_URL` | Build time | Cloud Run service URL |
+| `CORS_ORIGIN`  | Cloud Run (Secret Manager) | Firebase Hosting URL               |
+| `NODE_ENV`     | Cloud Run                  | `production`                       |
+| `VITE_API_URL` | Build time                 | Cloud Run service URL              |

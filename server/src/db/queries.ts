@@ -54,7 +54,7 @@ export async function findMergeBase(shaA: string, shaB: string): Promise<string 
     getFullCommitHistory(shaA),
     getFullCommitHistory(shaB),
   ]);
-  const ancestorsOfA = new Set(historyA.map((c) => c.sha));
+  const ancestorsOfA = new Set(historyA.map((c: { sha: string }) => c.sha));
   for (const commit of historyB) {
     if (ancestorsOfA.has(commit.sha)) return commit.sha;
   }

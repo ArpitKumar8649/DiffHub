@@ -29,7 +29,7 @@ async function collectRoots(): Promise<string[]> {
   const branches = await prisma.branch.findMany({
     select: { headSha: true },
   });
-  return branches.map((b) => b.headSha).filter(Boolean);
+  return branches.map((b: { headSha: string | null }) => b.headSha).filter((val: string | null): val is string => val !== null);
 }
 
 // Step 2: BFS from all roots simultaneously
@@ -131,5 +131,5 @@ export async function computeBytesReclaimable(unreachableBlobShas: Set<string>):
     select: { content: true },
   });
 
-  return blobs.reduce((total, blob) => total + Buffer.byteLength(blob.content, "utf8"), 0);
+  return blobs.reduce((total: number, blob: { content: string }) => total + Buffer.byteLength(blob.content, "utf8"), 0);
 }

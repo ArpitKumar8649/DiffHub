@@ -49,12 +49,12 @@ commitsRouter.post("/", async (req, res) => {
         // Reconstruct parent tree from stored records for diffing
         // We only need the flat blob list for diffTrees, so build a minimal root
         const parentBlobs = parentTreeNodes
-          .filter((n) => n.nodeType === "blob")
-          .map((n) => ({ type: "blob" as const, path: n.path, sha: n.sha, content: "" }));
+      .filter((n: { nodeType: string }) => n.nodeType === "blob")
+      .map((n: { path: string; sha: string }) => ({ type: "blob" as const, path: n.path, sha: n.sha, content: "" }));
         oldTree = {
           type: "tree",
           path: "/",
-          sha: parentTreeNodes.find((n) => n.parentPath === null)?.sha ?? "",
+          sha: parentTreeNodes.find((n: { parentPath: string | null }) => n.parentPath === null)?.sha ?? "",
           children: parentBlobs,
         };
       }
@@ -145,7 +145,7 @@ commitsRouter.post("/", async (req, res) => {
     const parsedCommit = {
       ...commit,
       parentShas: commit.parentShas,
-      deltas: commit.deltas.map((d) => ({
+      deltas: commit.deltas.map((d: any) => ({
         ...d,
         operations: d.operations,
       })),
@@ -172,10 +172,10 @@ commitsRouter.get("/", async (req, res) => {
     });
 
     // Deserialize JSON strings to arrays for frontend
-    const parsedCommits = commits.map((c) => ({
+    const parsedCommits = commits.map((c: any) => ({
       ...c,
       parentShas: c.parentShas,
-      deltas: c.deltas.map((d) => ({
+      deltas: c.deltas.map((d: any) => ({
         ...d,
         operations: d.operations,
       })),
@@ -197,7 +197,7 @@ commitsRouter.get("/:sha", async (req, res) => {
     if (!commit) return res.status(404).json({ error: "Commit not found" });
 
     const deltasWithContent = await Promise.all(
-      commit.deltas.map(async (delta) => {
+      commit.deltas.map(async (delta: any) => {
         const [newBlob, oldBlob] = await Promise.all([
           prisma.blob.findUnique({ where: { sha: delta.blobSha } }),
           delta.baseBlobSha
@@ -242,7 +242,7 @@ commitsRouter.get("/:sha/history", async (req, res) => {
   try {
     const history = await getFullCommitHistory(req.params.sha);
     // Deserialize parentShas for the history payload
-    const parsedHistory = history.map((h) => ({
+    const parsedHistory = history.map((h: any) => ({
       ...h,
       parentShas: h.parentShas,
     }));
