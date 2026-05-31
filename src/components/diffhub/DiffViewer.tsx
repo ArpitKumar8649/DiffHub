@@ -94,12 +94,12 @@ export function DiffViewer({ commit, onBack }: Props) {
   }, [rows]);
 
   return (
-    <div className="flex h-full flex-1 flex-col bg-background">
+    <div className="flex h-full flex-1 flex-col bg-background min-w-0">
       {/* Toolbar */}
-      <div className="flex items-center gap-3 border-b border-border bg-gradient-surface px-5 py-3">
+      <div className="flex items-center gap-3 border-b border-border bg-gradient-surface px-5 py-3 overflow-x-auto whitespace-nowrap scrollbar-thin">
         <button
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-secondary/60 px-3 py-1.5 text-[12px] font-medium text-foreground transition-colors hover:border-primary/60 hover:bg-primary/10 hover:text-primary"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-border bg-secondary/60 px-3 py-1.5 text-[12px] font-medium text-foreground transition-colors hover:border-primary/60 hover:bg-primary/10 hover:text-primary"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Editor

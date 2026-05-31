@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
-import { GitGraph, GitMerge } from "lucide-react";
+import { GitGraph, GitMerge, Menu } from "lucide-react";
+import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { CommitSidebar } from "@/components/diffhub/CommitSidebar";
 import { MergePanel } from "@/components/diffhub/MergePanel";
 import { EditorPane } from "@/components/diffhub/EditorPane";
@@ -182,26 +183,71 @@ function DiffHubApp() {
         onCreateBranch={handleCreateBranch}
         onDeleteBranch={handleDeleteBranch}
         currentHeadSha={currentHeadSha}
+        className="hidden md:flex"
       />
 
       <main className="flex min-w-0 flex-1 flex-col">
         {/* Top bar */}
-        <div className="flex items-center justify-end gap-2 border-b border-border bg-sidebar px-4 py-1.5">
-          <Link
-            to={`/graph?repoId=${repoName}`}
-            className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <GitGraph className="h-3.5 w-3.5" />
-            View Graph
-          </Link>
-          <button
-            onClick={() => setMergeMode(true)}
-            disabled={branches.length < 2}
-            className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <GitMerge className="h-3.5 w-3.5" />
-            Merge
-          </button>
+        <div className="flex items-center justify-between gap-2 border-b border-border bg-sidebar px-4 py-1.5">
+          <div className="flex items-center md:hidden">
+            <Sheet>
+              <SheetTrigger asChild>
+                <button className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-card text-muted-foreground hover:text-foreground">
+                  <Menu className="h-4 w-4" />
+                </button>
+              </SheetTrigger>
+              <SheetContent side="left" className="w-[320px] p-0 border-r-0 sm:w-[400px]">
+                <SheetTitle className="sr-only">Menu</SheetTitle>
+                <div className="flex h-full w-full flex-col">
+                  {/* Give the FileTree a small section on mobile inside the drawer */}
+                  <div className="h-1/3 border-b border-sidebar-border overflow-y-auto bg-sidebar shrink-0">
+                    <FileTree
+                      files={
+                        activeSha && activeCommitDetail ? activeCommitFileEntries : getFileEntries()
+                      }
+                      activePath={
+                        activeSha && activeCommitDetail
+                          ? (activeCommitDetail.deltas[0]?.filePath ?? null)
+                          : activeFile
+                      }
+                      onSelect={activeSha && activeCommitDetail ? () => {} : setActiveFile}
+                    />
+                  </div>
+                  <CommitSidebar
+                    commits={commits}
+                    activeSha={activeSha}
+                    onSelect={setActiveSha}
+                    onRestore={handleRestore}
+                    branches={branches}
+                    activeBranchId={currentBranchId}
+                    onSwitchBranch={handleSwitchBranch}
+                    onCreateBranch={handleCreateBranch}
+                    onDeleteBranch={handleDeleteBranch}
+                    currentHeadSha={currentHeadSha}
+                    className="flex-1 border-r-0 w-full"
+                  />
+                </div>
+              </SheetContent>
+            </Sheet>
+          </div>
+
+          <div className="flex items-center gap-2 ml-auto">
+            <Link
+              to={`/graph?repoId=${repoName}`}
+              className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <GitGraph className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">View Graph</span>
+            </Link>
+            <button
+              onClick={() => setMergeMode(true)}
+              disabled={branches.length < 2}
+              className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <GitMerge className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Merge</span>
+            </button>
+          </div>
         </div>
 
         {/* Content */}
@@ -218,7 +264,7 @@ function DiffHubApp() {
             />
           ) : activeSha && activeCommitDetail ? (
             <>
-              <div className="w-48 shrink-0 border-r border-border bg-sidebar overflow-y-auto">
+              <div className="hidden md:block w-48 shrink-0 border-r border-border bg-sidebar overflow-y-auto">
                 <FileTree
                   files={activeCommitFileEntries}
                   activePath={activeCommitDetail.deltas[0]?.filePath ?? null}
@@ -233,7 +279,7 @@ function DiffHubApp() {
             </>
           ) : (
             <>
-              <div className="w-48 shrink-0 border-r border-border bg-sidebar overflow-y-auto">
+              <div className="hidden md:block w-48 shrink-0 border-r border-border bg-sidebar overflow-y-auto">
                 <FileTree
                   files={getFileEntries()}
                   activePath={activeFile}
