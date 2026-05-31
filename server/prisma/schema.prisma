@@ -8,10 +8,11 @@ datasource db {
 }
 
 model User {
-  id        String   @id // Firebase UID
-  email     String   @unique
-  createdAt DateTime @default(now())
-  repos     Repo[]
+  id           String   @id // Firebase UID or Custom CUID
+  email        String   @unique
+  passwordHash String?  // Optional for Firebase/Google users
+  createdAt    DateTime @default(now())
+  repos        Repo[]
 }
 
 model Repo {

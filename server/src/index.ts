@@ -6,6 +6,7 @@ import { branchesRouter } from "./routes/branches";
 import { reposRouter } from "./routes/repos";
 import { mergeRouter } from "./routes/merge";
 import { gcRouter } from "./routes/gc";
+import { authRouter } from "./routes/auth";
 import { prisma } from "./db/client";
 import { optionalAuth, requireAuth } from "./middleware/auth";
 
@@ -49,6 +50,7 @@ app.use(optionalAuth);
 
 // Alternatively, to strictly require auth for mutations, we could apply `requireAuth`
 // to specific router paths or endpoints. For this update, we inject `optionalAuth`.
+app.use("/api/auth", authRouter);
 app.use("/api/commits", commitsRouter);
 app.use("/api/branches", branchesRouter);
 app.use("/api/repos", reposRouter);

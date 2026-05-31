@@ -1,6 +1,9 @@
 import { Request, Response, NextFunction } from "express";
 import * as admin from "firebase-admin";
 import { prisma } from "../db/client";
+import jwt from "jsonwebtoken";
+
+const JWT_SECRET = process.env.JWT_SECRET || "fallback-secret-for-dev";
 
 // Initialize Firebase Admin (requires GOOGLE_APPLICATION_CREDENTIALS or explicit config in production)
 if (!admin.apps.length) {
@@ -8,8 +11,23 @@ if (!admin.apps.length) {
 }
 
 export interface AuthRequest extends Request {
-  user?: admin.auth.DecodedIdToken;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  user?: any;
 }
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const verifyToken = async (token: string): Promise<any> => {
+  // Try custom JWT first
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    return decoded;
+  } catch (err) {
+    // If it fails, it might be a Firebase token
+  }
+
+  // Try Firebase token
+  return await admin.auth().verifyIdToken(token);
+};
 
 export const requireAuth = async (
   req: Request,
@@ -24,11 +42,11 @@ export const requireAuth = async (
 
   const token = authHeader.split("Bearer ")[1];
   try {
-    const decodedToken = await admin.auth().verifyIdToken(token);
+    const decodedToken = await verifyToken(token);
     (req as AuthRequest).user = decodedToken;
     next();
   } catch (error) {
-    console.error("Firebase auth error:", error);
+    console.error("Auth verification error:", error);
     res.status(403).json({ error: "Forbidden: Invalid token" });
     return;
   }
@@ -48,7 +66,7 @@ export const optionalAuth = async (
 
   const token = authHeader.split("Bearer ")[1];
   try {
-    const decodedToken = await admin.auth().verifyIdToken(token);
+    const decodedToken = await verifyToken(token);
     (req as AuthRequest).user = decodedToken;
     next();
   } catch (error) {

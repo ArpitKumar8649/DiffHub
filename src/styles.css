@@ -45,42 +45,42 @@
 .dark {
   --radius: 0.5rem;
 
-  /* Deep editor background, slightly blue */
-  --background: oklch(0.18 0.012 260);
-  --foreground: oklch(0.93 0.008 260);
+  /* True black background to match landing page */
+  --background: oklch(0 0 0);
+  --foreground: oklch(1 0 0);
 
-  --card: oklch(0.21 0.013 260);
-  --card-foreground: oklch(0.93 0.008 260);
+  --card: oklch(0.15 0 0);
+  --card-foreground: oklch(1 0 0);
 
-  --popover: oklch(0.22 0.013 260);
-  --popover-foreground: oklch(0.93 0.008 260);
+  --popover: oklch(0.15 0 0);
+  --popover-foreground: oklch(1 0 0);
 
-  /* Electric IDE accent (cyan-violet) */
-  --primary: oklch(0.72 0.17 255);
-  --primary-foreground: oklch(0.16 0.02 260);
+  /* Electric IDE accent (emerald matching landing page) */
+  --primary: oklch(0.7 0.16 150);
+  --primary-foreground: oklch(0 0 0);
 
-  --secondary: oklch(0.26 0.014 260);
-  --secondary-foreground: oklch(0.93 0.008 260);
+  --secondary: oklch(0.15 0 0);
+  --secondary-foreground: oklch(1 0 0);
 
-  --muted: oklch(0.24 0.013 260);
-  --muted-foreground: oklch(0.62 0.02 260);
+  --muted: oklch(0.15 0 0);
+  --muted-foreground: oklch(0.6 0 0);
 
-  --accent: oklch(0.32 0.04 270);
-  --accent-foreground: oklch(0.95 0.01 260);
+  --accent: oklch(0.2 0 0);
+  --accent-foreground: oklch(1 0 0);
 
   --destructive: oklch(0.62 0.21 25);
   --destructive-foreground: oklch(0.98 0.01 260);
 
   --success: oklch(0.7 0.16 150);
-  --success-foreground: oklch(0.16 0.02 260);
+  --success-foreground: oklch(0 0 0);
 
-  --border: oklch(0.28 0.014 260);
-  --input: oklch(0.26 0.014 260);
-  --ring: oklch(0.72 0.17 255);
+  --border: oklch(0.2 0 0);
+  --input: oklch(0.2 0 0);
+  --ring: oklch(0.7 0.16 150);
 
-  --sidebar: oklch(0.16 0.012 260);
-  --sidebar-foreground: oklch(0.9 0.008 260);
-  --sidebar-border: oklch(0.26 0.014 260);
+  --sidebar: oklch(0.05 0 0);
+  --sidebar-foreground: oklch(0.9 0 0);
+  --sidebar-border: oklch(0.2 0 0);
 
   /* Diff colors — soft, IDE-like */
   --diff-added-bg: oklch(0.36 0.09 150 / 0.35);
