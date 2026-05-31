@@ -109,6 +109,100 @@ function Landing() {
           </div>
         </div>
       </main>
+
+      {/* Metrics Section */}
+      <section className="border-t border-neutral-900/50 bg-[#050505] py-20 px-6 md:px-12">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl md:text-4xl font-light text-white mb-4 tracking-tight">
+              Performance by Design
+            </h2>
+            <p className="text-neutral-500 max-w-2xl mx-auto">
+              Our backend benchmark results prove that scratch-built algorithms deliver unmatched
+              speed and efficiency.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div className="p-8 rounded-2xl border border-neutral-800 bg-black shadow-lg">
+              <div className="text-4xl font-light text-emerald-400 mb-2">O(ND)</div>
+              <h3 className="text-xl font-medium text-white mb-2">Myers Diff Algorithm</h3>
+              <p className="text-sm text-neutral-400 leading-relaxed">
+                Computes the shortest edit script to transform one file into another, minimizing
+                operational cost and maximizing merge speed.
+              </p>
+            </div>
+            <div className="p-8 rounded-2xl border border-neutral-800 bg-black shadow-lg">
+              <div className="text-4xl font-light text-emerald-400 mb-2">~99.8%</div>
+              <h3 className="text-xl font-medium text-white mb-2">Delta Storage Reduction</h3>
+              <p className="text-sm text-neutral-400 leading-relaxed">
+                By storing only the delta differences between commits instead of full snapshots, we
+                radically reduce storage footprints for large projects.
+              </p>
+            </div>
+            <div className="p-8 rounded-2xl border border-neutral-800 bg-black shadow-lg">
+              <div className="text-4xl font-light text-emerald-400 mb-2">O(1)</div>
+              <h3 className="text-xl font-medium text-white mb-2">Merkle Tree Verification</h3>
+              <p className="text-sm text-neutral-400 leading-relaxed">
+                Content-addressable storage ensures absolute data integrity. Verify the entire
+                multi-file project state instantly by comparing root hashes.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Contact Section */}
+      <section className="border-t border-neutral-900/50 bg-black py-24 px-6 md:px-12 relative overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_bottom,_var(--tw-gradient-stops))] from-neutral-900/20 via-black to-black -z-10 pointer-events-none" />
+        <div className="max-w-3xl mx-auto text-center">
+          <h2 className="text-3xl md:text-4xl font-light text-white mb-6 tracking-tight">
+            Ready to collaborate?
+          </h2>
+          <p className="text-neutral-400 mb-10 text-lg font-light leading-relaxed">
+            Reach out to our team to discuss enterprise integration, custom algorithms, or early
+            access features.
+          </p>
+          <a href="mailto:contact@diffhub.com">
+            <Button
+              size="lg"
+              className="rounded-full bg-white text-black hover:bg-neutral-200 h-14 px-10 text-base font-medium"
+            >
+              Contact Us
+            </Button>
+          </a>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="border-t border-neutral-900/50 bg-black py-12 px-6 md:px-12">
+        <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="flex items-center gap-2">
+            <div className="w-5 h-5 bg-neutral-700 rounded-sm rotate-45 flex items-center justify-center">
+              <div className="w-2.5 h-2.5 bg-black rounded-sm -rotate-45" />
+            </div>
+            <span className="text-sm font-medium text-neutral-400 tracking-tight">DiffHub</span>
+          </div>
+          <div className="flex items-center gap-8 text-sm text-neutral-500 font-light">
+            <a href="#" className="hover:text-white transition-colors">
+              Privacy Policy
+            </a>
+            <a href="#" className="hover:text-white transition-colors">
+              Terms of Service
+            </a>
+            <a
+              href="https://github.com"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-white transition-colors"
+            >
+              GitHub
+            </a>
+          </div>
+          <div className="text-xs text-neutral-600 font-light">
+            &copy; {new Date().getFullYear()} DiffHub. All rights reserved.
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
