@@ -40,7 +40,8 @@ export const api = {
   getCommit: (sha: string) => request<CommitWithContent>(`/commits/${sha}`),
 
   createCommit: (payload: {
-    content: string;
+    files?: Record<string, string>;
+    content?: string;
     message: string;
     parentSha: string | null;
     branchId: string;
