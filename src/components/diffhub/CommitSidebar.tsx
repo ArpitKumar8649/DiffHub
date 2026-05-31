@@ -18,6 +18,7 @@ type Props = {
   onCreateBranch: (name: string) => void;
   onDeleteBranch: (branchId: string) => void;
   currentHeadSha: string | null;
+  className?: string;
 };
 
 // Determine which lane (color) a commit belongs to based on branch order
@@ -42,6 +43,7 @@ export function CommitSidebar({
   onCreateBranch,
   onDeleteBranch,
   currentHeadSha,
+  className,
 }: Props) {
   const activeBranch = branches.find((b) => b.id === activeBranchId);
   const headShas = new Set(branches.map((b) => b.headSha));
@@ -53,7 +55,12 @@ export function CommitSidebar({
   }, [activeSha]);
 
   return (
-    <aside className="flex h-full w-80 flex-col border-r border-sidebar-border bg-sidebar">
+    <aside
+      className={cn(
+        "flex h-full w-80 shrink-0 flex-col border-r border-sidebar-border bg-sidebar",
+        className,
+      )}
+    >
       {/* ── Header ──────────────────────────────────────────── */}
       <div className="flex items-center gap-2 border-b border-sidebar-border px-5 py-4">
         <div className="flex h-8 w-8 items-center justify-center rounded-md bg-gradient-primary shadow-glow">

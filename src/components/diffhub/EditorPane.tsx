@@ -209,7 +209,7 @@ export function EditorPane({ value, onChange, onCommit, activeFile, onFileUpload
       )}
 
       {/* ── Toolbar ──────────────────────────────────────── */}
-      <div className="flex items-center gap-2 border-b border-border bg-gradient-surface px-4 py-2.5">
+      <div className="flex items-center gap-2 border-b border-border bg-gradient-surface px-4 py-2.5 overflow-x-auto whitespace-nowrap scrollbar-thin">
         {/* Active file tab */}
         <div className="flex items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1.5">
           <FileCode2 className="h-3.5 w-3.5 text-primary shrink-0" />
@@ -312,8 +312,8 @@ export function EditorPane({ value, onChange, onCommit, activeFile, onFileUpload
       </div>
 
       {/* ── Status bar ───────────────────────────────────── */}
-      <div className="flex items-center justify-between border-t border-border bg-sidebar px-4 py-1 font-mono text-[11px] text-muted-foreground">
-        <div className="flex items-center gap-4">
+      <div className="flex items-center justify-between border-t border-border bg-sidebar px-4 py-1 font-mono text-[11px] text-muted-foreground overflow-x-auto whitespace-nowrap scrollbar-thin">
+        <div className="flex items-center gap-4 shrink-0">
           <span className="text-primary">
             ● {activeFile.split("/").slice(0, -1).join("/") || "root"}
           </span>
