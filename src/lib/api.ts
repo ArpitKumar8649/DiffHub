@@ -53,7 +53,9 @@ export const api = {
   getBranches: (repoId: string) => request<Branch[]>(`/branches?repoId=${repoId}`),
 
   getBranchHead: (branchId: string) =>
-    request<{ branch: Branch; headCommit: Commit; content: string }>(`/branches/${branchId}/head`),
+    request<{ branch: Branch; headCommit: Commit; files: Record<string, string> }>(
+      `/branches/${branchId}/head`,
+    ),
 
   getCommits: (branchId: string) => request<Commit[]>(`/commits?branchId=${branchId}`),
 

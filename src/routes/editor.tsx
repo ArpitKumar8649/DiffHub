@@ -128,10 +128,17 @@ function DiffHubApp() {
   const handleRestore = async (sha: string) => {
     try {
       const commitDetail = await api.getCommit(sha);
-      const delta = commitDetail.deltas[0];
-      if (delta?.newContent) {
-        setFiles((prev) => ({ ...prev, [delta.filePath]: delta.newContent }));
-        setActiveFile(delta.filePath);
+      const newFiles: Record<string, string> = {};
+      let firstFile: string | null = null;
+      for (const delta of commitDetail.deltas) {
+        if (delta?.newContent !== null && delta?.newContent !== undefined) {
+          newFiles[delta.filePath] = delta.newContent;
+          if (!firstFile) firstFile = delta.filePath;
+        }
+      }
+      if (Object.keys(newFiles).length > 0) {
+        setFiles((prev) => ({ ...prev, ...newFiles }));
+        setActiveFile(firstFile!);
       }
       setActiveSha(null);
     } catch (e) {

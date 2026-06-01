@@ -1,5 +1,5 @@
-import { ArrowLeft, FileCode2 } from "lucide-react";
-import { useMemo } from "react";
+import { ArrowLeft, FileCode2, FilePlus, FileMinus, FileSignature } from "lucide-react";
+import { useMemo, useState } from "react";
 import type { CommitWithContent } from "@/lib/types";
 import { myersDiff } from "@/lib/myers";
 
@@ -71,11 +71,13 @@ function buildRows(oldText: string, newText: string): Row[] {
 }
 
 export function DiffViewer({ commit, onBack }: Props) {
-  const oldContent = commit.deltas[0]?.oldContent ?? "";
-  const newContent = commit.deltas[0]?.newContent ?? "";
+  const [activeFileIndex, setActiveFileIndex] = useState(0);
+
+  const activeDelta = commit.deltas[activeFileIndex];
+  const oldContent = activeDelta?.oldContent ?? "";
+  const newContent = activeDelta?.newContent ?? "";
 
   const rows = useMemo(() => {
-    // 3. Build the rows using our custom myersDiff
     return buildRows(oldContent, newContent);
   }, [oldContent, newContent]);
 
@@ -106,22 +108,54 @@ export function DiffViewer({ commit, onBack }: Props) {
         </button>
 
         <div className="ml-1 flex items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1.5">
-          <FileCode2 className="h-3.5 w-3.5 text-primary" />
-          <span className="font-mono text-[12px] text-foreground">main.ts</span>
+          <FileCode2 className="h-3.5 w-3.5 text-primary shrink-0" />
+          <span className="font-mono text-[12px] text-foreground truncate max-w-[200px]">
+            {activeDelta?.filePath ?? "unknown"}
+          </span>
         </div>
 
-        <div className="ml-2 flex items-center gap-2">
+        <div className="ml-2 flex items-center gap-2 shrink-0">
           <code className="rounded bg-card px-2 py-1 font-mono text-[11.5px] text-muted-foreground">
             {commit.sha.substring(0, 7)}
           </code>
-          <span className="text-[12px] text-muted-foreground">{commit.message}</span>
+          <span className="text-[12px] text-muted-foreground truncate max-w-[200px]">
+            {commit.message}
+          </span>
         </div>
 
-        <div className="ml-auto flex items-center gap-3 font-mono text-[11.5px]">
+        <div className="ml-auto flex items-center gap-3 font-mono text-[11.5px] shrink-0">
           <span className="text-[color:var(--diff-added-fg)]">+{stats.added}</span>
           <span className="text-[color:var(--diff-removed-fg)]">−{stats.removed}</span>
         </div>
       </div>
+
+      {/* File Tabs Strip */}
+      {commit.deltas.length > 1 && (
+        <div className="flex border-b border-border bg-card overflow-x-auto scrollbar-thin px-2">
+          {commit.deltas.map((delta, idx) => {
+            const isAdded = !delta.oldContent && !!delta.newContent;
+            const isRemoved = !!delta.oldContent && !delta.newContent;
+            const isModified = !!delta.oldContent && !!delta.newContent;
+
+            return (
+              <button
+                key={delta.id}
+                onClick={() => setActiveFileIndex(idx)}
+                className={`flex items-center gap-2 px-4 py-2 border-b-2 text-[12px] font-mono transition-colors whitespace-nowrap ${
+                  activeFileIndex === idx
+                    ? "border-primary text-foreground bg-secondary/20"
+                    : "border-transparent text-muted-foreground hover:text-foreground hover:bg-secondary/10"
+                }`}
+              >
+                {isAdded && <FilePlus className="h-3 w-3 text-emerald-500" />}
+                {isRemoved && <FileMinus className="h-3 w-3 text-red-500" />}
+                {isModified && <FileSignature className="h-3 w-3 text-yellow-500" />}
+                {delta.filePath.split("/").pop()}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Header row */}
       <div className="grid grid-cols-2 border-b border-border bg-sidebar text-[11px] uppercase tracking-wider text-muted-foreground">
