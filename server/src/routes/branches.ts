@@ -45,14 +45,27 @@ branchesRouter.get("/:id/head", async (req, res) => {
     });
     if (!headCommit) return res.status(404).json({ error: "HEAD commit not found" });
 
-    const delta = headCommit.deltas[0];
-    const blob = delta ? await prisma.blob.findUnique({ where: { sha: delta.blobSha } }) : null;
+    // Parse stringified delta operations
+    for (const delta of headCommit.deltas) {
+      if (delta.operations && typeof delta.operations === "string") {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (delta as any).operations = delta.operations;
+      }
+    }
 
-    // For compatibility with the frontend alignment we'll do in Phase 5:
-    // parse the stringified JSON operations back into an array before sending
-    if (delta && delta.operations && typeof delta.operations === "string") {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (delta as any).operations = delta.operations;
+    // Load full working directory contents for this commit
+    const nodes = await prisma.treeNodeRecord.findMany({
+      where: { commitSha: headCommit.sha },
+    });
+
+    const files: Record<string, string> = {};
+    for (const node of nodes) {
+      if (node.nodeType === "blob") {
+        const blob = await prisma.blob.findUnique({ where: { sha: node.sha } });
+        if (blob) {
+          files[node.path] = blob.content;
+        }
+      }
     }
 
     // Parse parentShas stringified array back to real array
@@ -69,7 +82,7 @@ branchesRouter.get("/:id/head", async (req, res) => {
     res.json({
       branch,
       headCommit,
-      content: blob?.content ?? "",
+      files,
     });
   } catch (error) {
     res.status(500).json({ error: "Internal server error" });
