@@ -43,6 +43,7 @@ export interface DeltaOperation {
 
 export interface CommitWithContent extends Commit {
   deltas: Array<Delta & { oldContent: string; newContent: string }>;
+  files?: Record<string, string>;
 }
 
 export interface DAGCommit {

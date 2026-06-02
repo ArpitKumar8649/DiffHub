@@ -48,8 +48,14 @@ branchesRouter.get("/:id/head", async (req, res) => {
     // Parse stringified delta operations
     for (const delta of headCommit.deltas) {
       if (delta.operations && typeof delta.operations === "string") {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (delta as any).operations = delta.operations;
+        try {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          (delta as any).operations = JSON.parse(delta.operations);
+        } catch (e) {
+          // Fallback if already parsed or invalid
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          (delta as any).operations = [];
+        }
       }
     }
 

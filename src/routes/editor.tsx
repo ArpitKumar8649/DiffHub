@@ -128,17 +128,26 @@ function DiffHubApp() {
   const handleRestore = async (sha: string) => {
     try {
       const commitDetail = await api.getCommit(sha);
-      const newFiles: Record<string, string> = {};
-      let firstFile: string | null = null;
-      for (const delta of commitDetail.deltas) {
-        if (delta?.newContent !== null && delta?.newContent !== undefined) {
-          newFiles[delta.filePath] = delta.newContent;
-          if (!firstFile) firstFile = delta.filePath;
+
+      // If the API provided the full file map, completely replace the workspace.
+      if (commitDetail.files && Object.keys(commitDetail.files).length > 0) {
+        setFiles(commitDetail.files);
+        const firstFile = Object.keys(commitDetail.files)[0];
+        setActiveFile(firstFile);
+      } else {
+        // Fallback to delta merging for legacy endpoints/commits without files
+        const newFiles: Record<string, string> = {};
+        let firstFile: string | null = null;
+        for (const delta of commitDetail.deltas) {
+          if (delta?.newContent !== null && delta?.newContent !== undefined) {
+            newFiles[delta.filePath] = delta.newContent;
+            if (!firstFile) firstFile = delta.filePath;
+          }
         }
-      }
-      if (Object.keys(newFiles).length > 0) {
-        setFiles((prev) => ({ ...prev, ...newFiles }));
-        setActiveFile(firstFile!);
+        if (Object.keys(newFiles).length > 0) {
+          setFiles((prev) => ({ ...prev, ...newFiles }));
+          setActiveFile(firstFile!);
+        }
       }
       setActiveSha(null);
     } catch (e) {
