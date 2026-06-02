@@ -97,9 +97,8 @@ function ImportPage() {
       zip.forEach((relativePath, zipEntry) => {
         if (!zipEntry.dir) {
           promises.push(
-            zipEntry.async("uint8array").then((contentBytes) => {
-              const decoder = new TextDecoder("utf-8");
-              fileMap[relativePath] = decoder.decode(contentBytes);
+            zipEntry.async("string").then((content) => {
+              fileMap[relativePath] = content;
             }),
           );
         }

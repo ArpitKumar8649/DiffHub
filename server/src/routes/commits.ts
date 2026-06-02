@@ -1,14 +1,8 @@
 import { Router } from "express";
 import { prisma } from "../db/client";
-import { hashCommit } from "../lib/hash";
+import { hashBlob, hashCommit } from "../lib/hash";
 import { generateDelta } from "../algorithms/myers";
-import {
-  buildMerkleTree,
-  flattenTree,
-  diffTrees,
-  hashBlob,
-  type TreeNode,
-} from "../algorithms/merkle";
+import { buildMerkleTree, flattenTree, diffTrees, type TreeNode } from "../algorithms/merkle";
 import { getFullCommitHistory } from "../db/queries";
 
 export const commitsRouter = Router();
@@ -85,12 +79,12 @@ commitsRouter.post("/", async (req, res) => {
         let operations: any[] = [];
 
         if (changeType !== "added" && parentSha) {
-          const parentTreeNode = await prisma.treeNodeRecord.findFirst({
-            where: { commitSha: parentSha, path: path, nodeType: "blob" },
+          const parentDelta = await prisma.delta.findFirst({
+            where: { commitSha: parentSha, filePath: path },
           });
-          if (parentTreeNode) {
+          if (parentDelta) {
             const parentBlob = await prisma.blob.findUnique({
-              where: { sha: parentTreeNode.sha },
+              where: { sha: parentDelta.blobSha },
             });
             if (parentBlob && newContent) {
               baseBlobSha = parentBlob.sha;
@@ -181,20 +175,10 @@ commitsRouter.get("/", async (req, res) => {
     const parsedCommits = commits.map((c) => ({
       ...c,
       parentShas: c.parentShas,
-      deltas: c.deltas.map((d) => {
-        let parsedOps = d.operations;
-        if (typeof d.operations === "string") {
-          try {
-            parsedOps = JSON.parse(d.operations);
-          } catch (e) {
-            parsedOps = [];
-          }
-        }
-        return {
-          ...d,
-          operations: parsedOps,
-        };
-      }),
+      deltas: c.deltas.map((d) => ({
+        ...d,
+        operations: d.operations,
+      })),
     }));
 
     res.json(parsedCommits);
@@ -214,60 +198,25 @@ commitsRouter.get("/:sha", async (req, res) => {
 
     const deltasWithContent = await Promise.all(
       commit.deltas.map(async (delta) => {
-        let newBlob = await prisma.blob.findUnique({ where: { sha: delta.blobSha } });
-
-        // Fallback for broken commits generated before the hash fix
-        if (!newBlob) {
-          const treeNode = await prisma.treeNodeRecord.findFirst({
-            where: { commitSha: commit.sha, path: delta.filePath, nodeType: "blob" },
-          });
-          if (treeNode) {
-            newBlob = await prisma.blob.findUnique({ where: { sha: treeNode.sha } });
-          }
-        }
-
-        const oldBlob = delta.baseBlobSha
-          ? await prisma.blob.findUnique({ where: { sha: delta.baseBlobSha } })
-          : null;
-
-        let parsedOps = delta.operations;
-        if (typeof delta.operations === "string") {
-          try {
-            parsedOps = JSON.parse(delta.operations);
-          } catch (e) {
-            parsedOps = [];
-          }
-        }
-
+        const [newBlob, oldBlob] = await Promise.all([
+          prisma.blob.findUnique({ where: { sha: delta.blobSha } }),
+          delta.baseBlobSha
+            ? prisma.blob.findUnique({ where: { sha: delta.baseBlobSha } })
+            : Promise.resolve(null),
+        ]);
         return {
           ...delta,
-          operations: parsedOps,
+          operations: delta.operations,
           oldContent: oldBlob?.content ?? "",
           newContent: newBlob?.content ?? "",
         };
       }),
     );
 
-    // Load full working directory contents for this commit
-    const nodes = await prisma.treeNodeRecord.findMany({
-      where: { commitSha: commit.sha },
-    });
-
-    const files: Record<string, string> = {};
-    for (const node of nodes) {
-      if (node.nodeType === "blob") {
-        const blob = await prisma.blob.findUnique({ where: { sha: node.sha } });
-        if (blob) {
-          files[node.path] = blob.content;
-        }
-      }
-    }
-
     res.json({
       ...commit,
       parentShas: commit.parentShas,
       deltas: deltasWithContent,
-      files,
     });
   } catch (error) {
     res.status(500).json({ error: "Internal server error" });
