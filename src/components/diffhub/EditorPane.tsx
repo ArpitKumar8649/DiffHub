@@ -2,6 +2,15 @@ import Editor, { type OnMount } from "@monaco-editor/react";
 import { GitCommit, FileCode2, Check, Upload, FilePlus } from "lucide-react";
 import { useState, useRef, useCallback } from "react";
 import { cn } from "@/lib/utils";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 
 type Props = {
   value: string;
@@ -70,6 +79,8 @@ export function EditorPane({ value, onChange, onCommit, activeFile, onFileUpload
   const dragCounterRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const [isCommitModalOpen, setIsCommitModalOpen] = useState(false);
+
   // ── Commit handler ─────────────────────────────────────────
   const handleCommit = async () => {
     if (committing) return;
@@ -79,6 +90,7 @@ export function EditorPane({ value, onChange, onCommit, activeFile, onFileUpload
       await onCommit(msg);
       setMessage("");
       setJustCommitted(true);
+      setIsCommitModalOpen(false);
       setTimeout(() => setJustCommitted(false), 1400);
     } finally {
       setCommitting(false);
@@ -243,39 +255,63 @@ export function EditorPane({ value, onChange, onCommit, activeFile, onFileUpload
           }}
         />
 
-        {/* Commit message input */}
-        <input
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) handleCommit();
-          }}
-          placeholder="Commit message…"
-          className="h-9 flex-1 rounded-md border border-border bg-input/60 px-3 font-mono text-[12.5px] text-foreground placeholder:text-muted-foreground/70 focus:border-primary/60 focus:outline-none focus:ring-2 focus:ring-ring/30"
-        />
+        <div className="flex-1" />
 
-        {/* Commit button */}
-        <button
-          onClick={handleCommit}
-          disabled={committing}
-          className="group relative inline-flex shrink-0 items-center gap-2 overflow-hidden rounded-md bg-gradient-primary px-4 py-2 text-[12.5px] font-semibold text-primary-foreground shadow-glow transition-transform hover:-translate-y-px active:translate-y-0 disabled:opacity-60"
-        >
-          <span className="absolute inset-0 -translate-x-full bg-white/15 transition-transform duration-500 group-hover:translate-x-full" />
-          {justCommitted ? (
-            <>
-              <Check className="h-3.5 w-3.5" />
-              Committed
-            </>
-          ) : (
-            <>
-              <GitCommit className="h-3.5 w-3.5" />
-              Commit
-            </>
-          )}
-          <kbd className="ml-1 hidden rounded border border-white/20 bg-black/20 px-1.5 py-0.5 font-mono text-[10px] text-white/80 sm:inline">
-            ⌘↵
-          </kbd>
-        </button>
+        {/* Commit button / Modal Trigger */}
+        <Dialog open={isCommitModalOpen} onOpenChange={setIsCommitModalOpen}>
+          <DialogTrigger asChild>
+            <button
+              disabled={committing || justCommitted}
+              className="group relative inline-flex shrink-0 items-center gap-2 overflow-hidden rounded-md bg-white text-black hover:bg-neutral-200 px-4 py-2 text-[12.5px] font-medium shadow-glow transition-transform hover:-translate-y-px active:translate-y-0 disabled:opacity-60"
+            >
+              <span className="absolute inset-0 -translate-x-full bg-black/5 transition-transform duration-500 group-hover:translate-x-full" />
+              {justCommitted ? (
+                <>
+                  <Check className="h-3.5 w-3.5" />
+                  Committed
+                </>
+              ) : (
+                <>
+                  <GitCommit className="h-3.5 w-3.5" />
+                  Commit
+                </>
+              )}
+            </button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-md bg-background border-border">
+            <DialogHeader>
+              <DialogTitle className="text-foreground">Commit Changes</DialogTitle>
+            </DialogHeader>
+            <div className="flex flex-col gap-4 py-4">
+              <textarea
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) handleCommit();
+                }}
+                placeholder="Enter commit message... (Cmd/Ctrl + Enter to submit)"
+                className="min-h-[100px] w-full rounded-md border border-border bg-input/60 p-3 font-mono text-[13px] text-foreground placeholder:text-muted-foreground/70 focus:border-primary/60 focus:outline-none focus:ring-2 focus:ring-ring/30 resize-y"
+                autoFocus
+              />
+            </div>
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => setIsCommitModalOpen(false)}
+                className="text-foreground border-border hover:bg-secondary/60"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleCommit}
+                disabled={committing}
+                className="bg-white text-black hover:bg-neutral-200"
+              >
+                {committing ? "Committing..." : "Commit"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
 
       {/* ── Monaco Editor ────────────────────────────────── */}

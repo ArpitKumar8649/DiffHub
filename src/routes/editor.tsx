@@ -189,46 +189,61 @@ function DiffHubApp() {
       <main className="flex min-w-0 flex-1 flex-col">
         {/* Top bar */}
         <div className="flex items-center justify-between gap-2 border-b border-border bg-sidebar px-4 py-1.5">
-          <div className="flex items-center md:hidden">
-            <Sheet>
-              <SheetTrigger asChild>
-                <button className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-card text-muted-foreground hover:text-foreground">
-                  <Menu className="h-4 w-4" />
-                </button>
-              </SheetTrigger>
-              <SheetContent side="left" className="w-[320px] p-0 border-r-0 sm:w-[400px]">
-                <SheetTitle className="sr-only">Menu</SheetTitle>
-                <div className="flex h-full w-full flex-col">
-                  {/* Give the FileTree a small section on mobile inside the drawer */}
-                  <div className="h-1/3 border-b border-sidebar-border overflow-y-auto bg-sidebar shrink-0">
-                    <FileTree
-                      files={
-                        activeSha && activeCommitDetail ? activeCommitFileEntries : getFileEntries()
-                      }
-                      activePath={
-                        activeSha && activeCommitDetail
-                          ? (activeCommitDetail.deltas[0]?.filePath ?? null)
-                          : activeFile
-                      }
-                      onSelect={activeSha && activeCommitDetail ? () => {} : setActiveFile}
+          <div className="flex items-center gap-4">
+            {/* DiffHub Logo */}
+            <div className="flex items-center gap-2 px-2">
+              <div className="w-5 h-5 bg-white rounded-sm rotate-45 flex items-center justify-center">
+                <div className="w-2.5 h-2.5 bg-black rounded-sm -rotate-45" />
+              </div>
+              <span className="text-sm font-medium tracking-tight text-white hidden sm:inline-block">
+                DiffHub
+              </span>
+            </div>
+
+            {/* Mobile Menu */}
+            <div className="flex items-center md:hidden">
+              <Sheet>
+                <SheetTrigger asChild>
+                  <button className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-card text-muted-foreground hover:text-foreground transition-colors">
+                    <Menu className="h-4 w-4" />
+                  </button>
+                </SheetTrigger>
+                <SheetContent side="left" className="w-[320px] p-0 border-r-0 sm:w-[400px]">
+                  <SheetTitle className="sr-only">Menu</SheetTitle>
+                  <div className="flex h-full w-full flex-col">
+                    {/* Give the FileTree a small section on mobile inside the drawer */}
+                    <div className="h-1/3 border-b border-sidebar-border overflow-y-auto bg-sidebar shrink-0">
+                      <FileTree
+                        files={
+                          activeSha && activeCommitDetail
+                            ? activeCommitFileEntries
+                            : getFileEntries()
+                        }
+                        activePath={
+                          activeSha && activeCommitDetail
+                            ? (activeCommitDetail.deltas[0]?.filePath ?? null)
+                            : activeFile
+                        }
+                        onSelect={activeSha && activeCommitDetail ? () => {} : setActiveFile}
+                      />
+                    </div>
+                    <CommitSidebar
+                      commits={commits}
+                      activeSha={activeSha}
+                      onSelect={setActiveSha}
+                      onRestore={handleRestore}
+                      branches={branches}
+                      activeBranchId={currentBranchId}
+                      onSwitchBranch={handleSwitchBranch}
+                      onCreateBranch={handleCreateBranch}
+                      onDeleteBranch={handleDeleteBranch}
+                      currentHeadSha={currentHeadSha}
+                      className="flex-1 border-r-0 w-full"
                     />
                   </div>
-                  <CommitSidebar
-                    commits={commits}
-                    activeSha={activeSha}
-                    onSelect={setActiveSha}
-                    onRestore={handleRestore}
-                    branches={branches}
-                    activeBranchId={currentBranchId}
-                    onSwitchBranch={handleSwitchBranch}
-                    onCreateBranch={handleCreateBranch}
-                    onDeleteBranch={handleDeleteBranch}
-                    currentHeadSha={currentHeadSha}
-                    className="flex-1 border-r-0 w-full"
-                  />
-                </div>
-              </SheetContent>
-            </Sheet>
+                </SheetContent>
+              </Sheet>
+            </div>
           </div>
 
           <div className="flex items-center gap-2 ml-auto">
