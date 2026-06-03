@@ -42,6 +42,7 @@ export interface DeltaOperation {
 }
 
 export interface CommitWithContent extends Commit {
+  files: Record<string, string>;
   deltas: Array<Delta & { oldContent: string; newContent: string }>;
 }
 
