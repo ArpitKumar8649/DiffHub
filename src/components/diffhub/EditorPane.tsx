@@ -66,6 +66,7 @@ export function EditorPane({ value, onChange, onCommit, activeFile, onFileUpload
   const [message, setMessage] = useState("");
   const [justCommitted, setJustCommitted] = useState(false);
   const [committing, setCommitting] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
   const dragCounterRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -243,20 +244,11 @@ export function EditorPane({ value, onChange, onCommit, activeFile, onFileUpload
           }}
         />
 
-        {/* Commit message input */}
-        <input
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) handleCommit();
-          }}
-          placeholder="Commit message…"
-          className="h-9 flex-1 rounded-md border border-border bg-input/60 px-3 font-mono text-[12.5px] text-foreground placeholder:text-muted-foreground/70 focus:border-primary/60 focus:outline-none focus:ring-2 focus:ring-ring/30"
-        />
+        <div className="flex-1" />
 
         {/* Commit button */}
         <button
-          onClick={handleCommit}
+          onClick={() => setIsModalOpen(true)}
           disabled={committing}
           className="group relative inline-flex shrink-0 items-center gap-2 overflow-hidden rounded-md bg-gradient-primary px-4 py-2 text-[12.5px] font-semibold text-primary-foreground shadow-glow transition-transform hover:-translate-y-px active:translate-y-0 disabled:opacity-60"
         >
@@ -272,9 +264,6 @@ export function EditorPane({ value, onChange, onCommit, activeFile, onFileUpload
               Commit
             </>
           )}
-          <kbd className="ml-1 hidden rounded border border-white/20 bg-black/20 px-1.5 py-0.5 font-mono text-[10px] text-white/80 sm:inline">
-            ⌘↵
-          </kbd>
         </button>
       </div>
 
@@ -310,6 +299,49 @@ export function EditorPane({ value, onChange, onCommit, activeFile, onFileUpload
           }}
         />
       </div>
+
+      {/* ── Commit Modal ─────────────────────────────────── */}
+      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+        <DialogContent className="sm:max-w-[425px] bg-[#0A0A0A] border-neutral-800 text-white">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-light tracking-wide">Commit Changes</DialogTitle>
+            <DialogDescription className="text-neutral-400">
+              Enter a descriptive message for your commit.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            <Textarea
+              id="commit-message"
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="e.g. feat: add responsive design to editor"
+              className="min-h-[100px] font-mono text-sm bg-black border-neutral-800 focus-visible:ring-neutral-700 text-neutral-300 resize-none"
+              autoFocus
+            />
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsModalOpen(false)}
+              className="bg-transparent border-neutral-800 text-neutral-300 hover:bg-neutral-900 hover:text-white"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                handleCommit();
+                setIsModalOpen(false);
+              }}
+              disabled={committing}
+              className="bg-white text-black hover:bg-neutral-200"
+            >
+              {committing ? "Committing..." : "Commit"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* ── Status bar ───────────────────────────────────── */}
       <div className="flex items-center justify-between border-t border-border bg-sidebar px-4 py-1 font-mono text-[11px] text-muted-foreground overflow-x-auto whitespace-nowrap scrollbar-thin">
