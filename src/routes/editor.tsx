@@ -24,6 +24,7 @@ function DiffHubApp() {
   const [files, setFiles] = useState<Record<string, string>>({});
   const [activeFile, setActiveFile] = useState<string>(DEFAULT_FILE);
   const [currentBranchId, setCurrentBranchId] = useState<string | null>(null);
+  const [loadedBranchId, setLoadedBranchId] = useState<string | null>(null);
   const [initialized, setInitialized] = useState(false);
   const [mergeMode, setMergeMode] = useState(false);
 
@@ -62,15 +63,20 @@ function DiffHubApp() {
 
   // Load HEAD files into working directory when branch changes
   useEffect(() => {
-    if (headData?.files && Object.keys(headData.files).length > 0) {
+    if (!headData || currentBranchId === loadedBranchId) return;
+
+    if (headData.files && Object.keys(headData.files).length > 0) {
       setFiles(headData.files);
       const firstFile = Object.keys(headData.files)[0];
       setActiveFile(firstFile);
-    } else if (headData?.content) {
+    } else if (headData.content) {
+      // Legacy fallback
       setFiles({ [DEFAULT_FILE]: headData.content });
       setActiveFile(DEFAULT_FILE);
     }
-  }, [headData]);
+
+    setLoadedBranchId(currentBranchId);
+  }, [headData, currentBranchId, loadedBranchId]);
 
   const handleSwitchBranch = (branch: Branch) => {
     setCurrentBranchId(branch.id);

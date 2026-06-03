@@ -56,9 +56,21 @@ branchesRouter.get("/:id/head", async (req, res) => {
       }
     }
 
-    // Get all blobs for all deltas to reconstruct the entire file map
+    // Get all files from tree nodes for the commit to ensure full snapshot
     const files: Record<string, string> = {};
-    if (headCommit.deltas && headCommit.deltas.length > 0) {
+    const treeNodes = await prisma.treeNodeRecord.findMany({
+      where: { commitSha: branch.headSha, nodeType: "blob" },
+    });
+
+    if (treeNodes.length > 0) {
+      for (const node of treeNodes) {
+        const blob = await prisma.blob.findUnique({ where: { sha: node.sha } });
+        if (blob) {
+          files[node.path] = blob.content;
+        }
+      }
+    } else if (headCommit.deltas && headCommit.deltas.length > 0) {
+      // Fallback for legacy commits without tree nodes
       for (const delta of headCommit.deltas) {
         const blob = await prisma.blob.findUnique({ where: { sha: delta.blobSha } });
         if (blob) {
