@@ -227,10 +227,30 @@ commitsRouter.get("/:sha", async (req, res) => {
       }),
     );
 
+    // Build the complete file map from treeNodes so handleRestore can restore the full commit
+    const files: Record<string, string> = {};
+    const blobNodes = commit.treeNodes.filter(n => n.nodeType === "blob");
+    await Promise.all(
+      blobNodes.map(async (node) => {
+        const blob = await prisma.blob.findUnique({ where: { sha: node.sha } });
+        if (blob) {
+          files[node.path] = blob.content;
+        }
+      })
+    );
+
+    // Fallback if treeNodes is missing (legacy)
+    if (Object.keys(files).length === 0) {
+       for (const d of deltasWithContent) {
+           files[d.filePath] = d.newContent || d.oldContent || "";
+       }
+    }
+
     res.json({
       ...commit,
       parentShas: commit.parentShas,
       deltas: deltasWithContent,
+      files,
     });
   } catch (error) {
     res.status(500).json({ error: "Internal server error" });
