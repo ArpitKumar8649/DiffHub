@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { prisma } from "../db/client";
-import { hashBlob, hashCommit } from "../lib/hash";
+import { hashCommit } from "../lib/hash";
+import { hashBlob } from "../algorithms/merkle";
 import { generateDelta } from "../algorithms/myers";
 import { buildMerkleTree, flattenTree, diffTrees, type TreeNode } from "../algorithms/merkle";
 import { getFullCommitHistory } from "../db/queries";
@@ -79,12 +80,15 @@ commitsRouter.post("/", async (req, res) => {
         let operations: any[] = [];
 
         if (changeType !== "added" && parentSha) {
-          const parentDelta = await prisma.delta.findFirst({
-            where: { commitSha: parentSha, filePath: path },
+          // Instead of looking for a delta in the immediate parent (which may not exist if the file was unchanged in that commit),
+          // read the parent's base blob SHA directly from its tree nodes
+          const parentTreeNode = await prisma.treeNodeRecord.findFirst({
+            where: { commitSha: parentSha, path, nodeType: "blob" },
           });
-          if (parentDelta) {
+
+          if (parentTreeNode) {
             const parentBlob = await prisma.blob.findUnique({
-              where: { sha: parentDelta.blobSha },
+              where: { sha: parentTreeNode.sha },
             });
             if (parentBlob && newContent) {
               baseBlobSha = parentBlob.sha;
@@ -198,12 +202,22 @@ commitsRouter.get("/:sha", async (req, res) => {
 
     const deltasWithContent = await Promise.all(
       commit.deltas.map(async (delta) => {
-        const [newBlob, oldBlob] = await Promise.all([
-          prisma.blob.findUnique({ where: { sha: delta.blobSha } }),
-          delta.baseBlobSha
-            ? prisma.blob.findUnique({ where: { sha: delta.baseBlobSha } })
-            : Promise.resolve(null),
-        ]);
+        // Fallback to treeNode if blobSha fails due to legacy hash mismatch
+        let activeBlobSha = delta.blobSha;
+        let newBlob = await prisma.blob.findUnique({ where: { sha: activeBlobSha } });
+
+        if (!newBlob) {
+          const treeNode = commit.treeNodes.find(n => n.path === delta.filePath && n.nodeType === "blob");
+          if (treeNode) {
+             activeBlobSha = treeNode.sha;
+             newBlob = await prisma.blob.findUnique({ where: { sha: activeBlobSha } });
+          }
+        }
+
+        const oldBlob = delta.baseBlobSha
+          ? await prisma.blob.findUnique({ where: { sha: delta.baseBlobSha } })
+          : null;
+
         return {
           ...delta,
           operations: delta.operations,
