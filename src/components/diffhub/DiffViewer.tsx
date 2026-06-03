@@ -71,11 +71,13 @@ function buildRows(oldText: string, newText: string): Row[] {
 }
 
 export function DiffViewer({ commit, onBack }: Props) {
-  const oldContent = commit.deltas[0]?.oldContent ?? "";
-  const newContent = commit.deltas[0]?.newContent ?? "";
+  const [activeDeltaIdx, setActiveDeltaIdx] = useState(0);
+
+  const activeDelta = commit.deltas[activeDeltaIdx];
+  const oldContent = activeDelta?.oldContent ?? "";
+  const newContent = activeDelta?.newContent ?? "";
 
   const rows = useMemo(() => {
-    // 3. Build the rows using our custom myersDiff
     return buildRows(oldContent, newContent);
   }, [oldContent, newContent]);
 
@@ -107,7 +109,9 @@ export function DiffViewer({ commit, onBack }: Props) {
 
         <div className="ml-1 flex items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1.5">
           <FileCode2 className="h-3.5 w-3.5 text-primary" />
-          <span className="font-mono text-[12px] text-foreground">main.ts</span>
+          <span className="font-mono text-[12px] text-foreground">
+            {activeDelta?.filePath ?? "unknown"}
+          </span>
         </div>
 
         <div className="ml-2 flex items-center gap-2">
@@ -122,6 +126,28 @@ export function DiffViewer({ commit, onBack }: Props) {
           <span className="text-[color:var(--diff-removed-fg)]">−{stats.removed}</span>
         </div>
       </div>
+
+      {commit.deltas.length > 1 && (
+        <div className="flex border-b border-border overflow-x-auto bg-sidebar scrollbar-thin">
+          {commit.deltas.map((delta, idx) => (
+            <button
+              key={idx}
+              onClick={() => setActiveDeltaIdx(idx)}
+              className={`px-4 py-1.5 text-[12px] font-mono border-r border-border transition-colors ${
+                idx === activeDeltaIdx
+                  ? "bg-accent/60 text-foreground"
+                  : "text-muted-foreground hover:bg-accent/30 hover:text-foreground"
+              }`}
+            >
+              {/* @ts-expect-error changeType isn't strictly typed but present in backend */}
+              <span
+                className={`mr-2 inline-block h-2 w-2 rounded-full ${delta.changeType === "added" ? "bg-[color:var(--diff-added-fg)]" : delta.changeType === "deleted" ? "bg-[color:var(--diff-removed-fg)]" : "bg-yellow-400"}`}
+              ></span>
+              {delta.filePath}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Header row */}
       <div className="grid grid-cols-2 border-b border-border bg-sidebar text-[11px] uppercase tracking-wider text-muted-foreground">

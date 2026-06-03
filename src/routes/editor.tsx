@@ -128,11 +128,16 @@ function DiffHubApp() {
   const handleRestore = async (sha: string) => {
     try {
       const commitDetail = await api.getCommit(sha);
-      const delta = commitDetail.deltas[0];
-      if (delta?.newContent) {
-        setFiles((prev) => ({ ...prev, [delta.filePath]: delta.newContent }));
-        setActiveFile(delta.filePath);
+      const newFiles = { ...files };
+      let lastFile = activeFile;
+      for (const delta of commitDetail.deltas) {
+        if (delta.newContent !== undefined) {
+          newFiles[delta.filePath] = delta.newContent ?? "";
+          lastFile = delta.filePath;
+        }
       }
+      setFiles(newFiles);
+      setActiveFile(lastFile);
       setActiveSha(null);
     } catch (e) {
       console.error("Failed to restore commit", e);
