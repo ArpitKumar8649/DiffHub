@@ -1,5 +1,5 @@
 import { ArrowLeft, FileCode2 } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
 import type { CommitWithContent } from "@/lib/types";
 import { myersDiff } from "@/lib/myers";
 
@@ -71,11 +71,19 @@ function buildRows(oldText: string, newText: string): Row[] {
 }
 
 export function DiffViewer({ commit, onBack }: Props) {
-  const oldContent = commit.deltas[0]?.oldContent ?? "";
-  const newContent = commit.deltas[0]?.newContent ?? "";
+  const [activeDeltaIndex, setActiveDeltaIndex] = useState(0);
+
+  // When commit changes, reset to first file
+  useEffect(() => {
+    setActiveDeltaIndex(0);
+  }, [commit.sha]);
+
+  const activeDelta = commit.deltas[activeDeltaIndex] || commit.deltas[0];
+  const oldContent = activeDelta?.oldContent ?? "";
+  const newContent = activeDelta?.newContent ?? "";
+  const activeFileName = activeDelta?.filePath ?? "unknown";
 
   const rows = useMemo(() => {
-    // 3. Build the rows using our custom myersDiff
     return buildRows(oldContent, newContent);
   }, [oldContent, newContent]);
 
@@ -107,7 +115,7 @@ export function DiffViewer({ commit, onBack }: Props) {
 
         <div className="ml-1 flex items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1.5">
           <FileCode2 className="h-3.5 w-3.5 text-primary" />
-          <span className="font-mono text-[12px] text-foreground">main.ts</span>
+          <span className="font-mono text-[12px] text-foreground">{activeFileName}</span>
         </div>
 
         <div className="ml-2 flex items-center gap-2">
@@ -122,6 +130,33 @@ export function DiffViewer({ commit, onBack }: Props) {
           <span className="text-[color:var(--diff-removed-fg)]">−{stats.removed}</span>
         </div>
       </div>
+
+      {/* File Tabs Strip (only if multiple files) */}
+      {commit.deltas.length > 1 && (
+        <div className="flex overflow-x-auto border-b border-border bg-sidebar scrollbar-thin">
+          {commit.deltas.map((delta, index) => {
+            // Determine file change type based on content
+            let dotColor = "bg-yellow-500"; // modified
+            if (!delta.oldContent && delta.newContent) dotColor = "bg-green-500"; // added
+            if (delta.oldContent && !delta.newContent) dotColor = "bg-red-500"; // deleted
+
+            return (
+              <button
+                key={index}
+                onClick={() => setActiveDeltaIndex(index)}
+                className={`flex items-center gap-2 px-4 py-2 text-xs font-mono border-r border-border transition-colors ${
+                  activeDeltaIndex === index
+                    ? "bg-card text-foreground border-b-2 border-b-primary"
+                    : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground"
+                }`}
+              >
+                <span className={`w-2 h-2 rounded-full ${dotColor}`} />
+                {delta.filePath}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Header row */}
       <div className="grid grid-cols-2 border-b border-border bg-sidebar text-[11px] uppercase tracking-wider text-muted-foreground">
