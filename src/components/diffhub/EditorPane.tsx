@@ -250,7 +250,7 @@ export function EditorPane({ value, onChange, onCommit, activeFile, onFileUpload
         <button
           onClick={() => setIsModalOpen(true)}
           disabled={committing}
-          className="group relative inline-flex shrink-0 items-center gap-2 overflow-hidden rounded-md bg-gradient-primary px-4 py-2 text-[12.5px] font-semibold text-primary-foreground shadow-glow transition-transform hover:-translate-y-px active:translate-y-0 disabled:opacity-60"
+          className="group relative inline-flex shrink-0 items-center gap-2 overflow-hidden rounded-md bg-white text-black hover:bg-neutral-200 px-4 py-2 text-[12.5px] font-semibold shadow-glow transition-transform hover:-translate-y-px active:translate-y-0 disabled:opacity-60"
         >
           <span className="absolute inset-0 -translate-x-full bg-white/15 transition-transform duration-500 group-hover:translate-x-full" />
           {justCommitted ? (
