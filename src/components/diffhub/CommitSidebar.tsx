@@ -63,8 +63,8 @@ export function CommitSidebar({
     >
       {/* ── Header ──────────────────────────────────────────── */}
       <div className="flex items-center gap-2 border-b border-sidebar-border px-5 py-4">
-        <div className="flex h-8 w-8 items-center justify-center rounded-md bg-gradient-primary shadow-glow">
-          <GitBranch className="h-4 w-4 text-primary-foreground" />
+        <div className="flex h-8 w-8 items-center justify-center rounded-md bg-white shadow-lg shadow-white/10 shrink-0">
+          <div className="w-3 h-3 bg-black rounded-sm -rotate-45" />
         </div>
         <div className="flex-1 min-w-0">
           <h1 className="text-sm font-semibold tracking-tight text-sidebar-foreground">DiffHub</h1>
