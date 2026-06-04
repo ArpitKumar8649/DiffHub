@@ -273,3 +273,31 @@ Once secrets are configured, any push to the `main` branch will:
 | `CORS_ORIGIN` | Cloud Run (Secret Manager) | Firebase Hosting URL |
 | `NODE_ENV` | Cloud Run | `production` |
 | `VITE_API_URL` | Build time | Cloud Run service URL |
+
+## What else you can do in this project
+
+Now that you have uploaded files, created commits, and tested file restoration, here are some of the other core version control features implemented in DiffHub that you can explore:
+
+### 1. Branching and Switching
+- You can create new branches from any commit.
+- In the `CommitSidebar`, look for the branch switcher (dropdown at the top).
+- Create a new branch (e.g., `feature/new-ui`), make changes, and commit them.
+- Switch back and forth between branches to see how the Editor perfectly reconstructs the separate file states.
+
+### 2. Three-Way Merging and Conflict Resolution
+- Once you have changes on a separate branch (e.g., `feature/new-ui`) and different changes on `main`, you can merge them.
+- Click the **Merge** icon in the sidebar (or navigate to `/merge`).
+- Select `main` as your target and `feature/new-ui` as your source.
+- If you edited the *same line* differently on both branches, DiffHub will detect a conflict using hunk overlap analysis.
+- The UI will present you with a **Conflict Resolution Block** where you can choose to "Keep Ours", "Keep Theirs", or write a custom resolution before completing the merge commit.
+
+### 3. Visualizing the DAG (Directed Acyclic Graph)
+- Click the **Graph** icon in the sidebar (or navigate to `/graph`).
+- This renders a D3.js visualization of your repository's entire history.
+- You can visually see how branches diverge and converge (after a merge commit). The nodes represent actual SHA-256 commits stored via Prisma recursive queries.
+
+### 4. Garbage Collection (Pruning Orphans)
+- If you delete a branch that had unique commits on it, those commits become "orphaned" (unreachable from any existing branch HEAD).
+- Navigate to the **Garbage Collection (GC) Panel** (via the trash icon or `/gc`).
+- It runs a dry-run BFS (Breadth-First Search) reachability algorithm to show you how many bytes of orphaned data can be reclaimed.
+- Click "Run GC" to actually prune those unreachable commits and blobs from the PostgreSQL database, permanently freeing storage space.
