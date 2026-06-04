@@ -279,10 +279,12 @@ Once secrets are configured, any push to the `main` branch will:
 Now that you have uploaded files, created commits, and tested file restoration, here are some of the other core version control features implemented in DiffHub that you can explore:
 
 ### 1. Branching and Switching
-- You can create new branches from any commit.
-- In the `CommitSidebar`, look for the branch switcher (dropdown at the top).
-- Create a new branch (e.g., `feature/new-ui`), make changes, and commit them.
-- Switch back and forth between branches to see how the Editor perfectly reconstructs the separate file states.
+- You can maintain separate lines of work just like Git.
+- In the `CommitSidebar` on the left, click the branch selector dropdown at the **bottom** (it usually says \`main\`).
+- Click the "+ New branch from HEAD" button at the bottom of the dropdown menu.
+- An input box will appear. Type a new name (e.g., \`feature/new-ui\`) and hit enter or click "Create" to spawn a new branch.
+- Make a few edits to your code and commit them.
+- Click the dropdown again and switch back to \`main\`. You will see the editor instantly revert your files back to the state they were in before you branched off! Switch back to \`feature/new-ui\` and your new code reappears.
 
 ### 2. Three-Way Merging and Conflict Resolution
 - Once you have changes on a separate branch (e.g., `feature/new-ui`) and different changes on `main`, you can merge them.
