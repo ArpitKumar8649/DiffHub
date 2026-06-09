@@ -31,7 +31,7 @@ export function GCPanel() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const BASE = import.meta.env.VITE_API_URL || "http://localhost:3001/api";
+  const BASE = import.meta.env.VITE_API_URL || "/api";
 
   const fetchStatus = async () => {
     setLoading(true);
